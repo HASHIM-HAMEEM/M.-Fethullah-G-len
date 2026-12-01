@@ -1,0 +1,420 @@
+{
+  "author_ar": "محمد فتح الله كولن",
+  "author_en": "M. Fethullah Gülen",
+  "source_site": "https://gulenarabic.com",
+  "categories": [
+    {
+      "id": 1,
+      "slug": "sira",
+      "sort_order": 1,
+      "title_ar": "السيرة والهدي النبوي",
+      "title_en": "Prophetic Biography"
+    },
+    {
+      "id": 2,
+      "slug": "quran_faith",
+      "sort_order": 2,
+      "title_ar": "القرآن والعقيدة",
+      "title_en": "Quran & Faith"
+    },
+    {
+      "id": 3,
+      "slug": "heart_spirit",
+      "sort_order": 3,
+      "title_ar": "القلب والروح والعبادة",
+      "title_en": "Heart & Spirit"
+    },
+    {
+      "id": 4,
+      "slug": "thought_civilization",
+      "sort_order": 4,
+      "title_ar": "الفكر والدعوة والحضارة",
+      "title_en": "Thought & Renewal"
+    },
+    {
+      "id": 5,
+      "slug": "society",
+      "sort_order": 5,
+      "title_ar": "المجتمع وقضايا العصر",
+      "title_en": "Society & Youth"
+    }
+  ],
+  "books": [
+    {
+      "id": 1,
+      "slug": "al_noor_al_khalid",
+      "category_id": 1,
+      "sort_order": 1,
+      "title_ar": "النور الخالد",
+      "title_en": "The Infinite Light",
+      "subtitle_ar": "محمد ﷺ مفخرة الإنسانية",
+      "description_ar": "قراءة واعية متعمقة في سيرة النبي ﷺ ومنهاجه التربوي والروحي في بناء الإنسان والمجتمع.",
+      "description_en": "A profound spiritual and educational study of the life and message of Prophet Muhammad (pbuh).",
+      "source_file": "../النور الخالد 22-11-2017.docx"
+    },
+    {
+      "id": 2,
+      "slug": "shadd_al_rihal",
+      "category_id": 1,
+      "sort_order": 2,
+      "title_ar": "شد الرحال لغاية سامية",
+      "title_en": "Journeying Toward a Noble Goal",
+      "subtitle_ar": "في الهدي النبوي والهمة العالية",
+      "description_ar": "تأملات في العزيمة والهمة والاقتداء بالهدي النبوي في الدعوة والإصلاح.",
+      "description_en": "Reflections on resolve, aspiration, and prophetic guidance in service and reform."
+    },
+    {
+      "id": 3,
+      "slug": "al_bayan_al_khalid",
+      "category_id": 1,
+      "sort_order": 3,
+      "title_ar": "البيان الخالد",
+      "title_en": "The Eternal Declaration",
+      "subtitle_ar": "تأملات في البيان والخطاب النبوي",
+      "description_ar": "وقفات مع بلاغة البيان الإلهي والهدي النبوي وآثاره في القلوب والعقول.",
+      "description_en": "Meditations on timeless prophetic eloquence and its impact on hearts and minds."
+    },
+    {
+      "id": 4,
+      "slug": "adwa_quraniyya",
+      "category_id": 2,
+      "sort_order": 4,
+      "title_ar": "أضواء قرآنية في سماء الوجدان",
+      "title_en": "Quranic Lights in the Sky of Conscience",
+      "subtitle_ar": "في آفاق التفسير والتدبر",
+      "description_ar": "تأملات قرآنية كاشفة لمعاني الآيات وإشراقاتها الوجدانية والفكرية.",
+      "description_en": "Illuminating reflections on Quranic verses and their spiritual horizons."
+    },
+    {
+      "id": 5,
+      "slug": "khawatir_al_fatiha",
+      "category_id": 2,
+      "sort_order": 5,
+      "title_ar": "خواطر من وحي سورة الفاتحة",
+      "title_en": "Reflections on Surah Al-Fatiha",
+      "subtitle_ar": "تأملات في أم الكتاب",
+      "description_ar": "خواطر معمقة في معاني سورة الفاتحة وأسرارها الإيمانية والتربوية.",
+      "description_en": "Deep meditations on the meanings and spiritual secrets of Surah Al-Fatiha."
+    },
+    {
+      "id": 6,
+      "slug": "nahwa_aqida_sahiha",
+      "category_id": 2,
+      "sort_order": 6,
+      "title_ar": "نحو عقيدة صحيحة",
+      "title_en": "Toward a Sound Creed",
+      "subtitle_ar": "أسس الإيمان والفهم السليم",
+      "description_ar": "عرض منهجي لأصول العقيدة الإسلامية بلغة معاصرة واضحة.",
+      "description_en": "A clear, systematic presentation of the foundations of Islamic faith."
+    },
+    {
+      "id": 7,
+      "slug": "al_qadar",
+      "category_id": 2,
+      "sort_order": 7,
+      "title_ar": "القدر في ضوء الكتاب والسنة",
+      "title_en": "Divine Destiny in Quran & Sunnah",
+      "subtitle_ar": "الإرادة الإنسانية والعلم الإلهي",
+      "description_ar": "دراسة متوازنة لمسألة القضاء والقدر والإرادة الحرة في ضوء الوحي والعقل.",
+      "description_en": "A balanced study of destiny, divine knowledge, and human free will."
+    },
+    {
+      "id": 8,
+      "slug": "al_radd_ala_shubuhat",
+      "category_id": 2,
+      "sort_order": 8,
+      "title_ar": "الرد على شبهات العصر",
+      "title_en": "Questions & Doubts of the Modern Age",
+      "subtitle_ar": "إجابات علمية وفكرية",
+      "description_ar": "مناقشة علمية هادئة للشبهات المعاصرة حول الإيمان والوحي والنبوة.",
+      "description_en": "Thoughtful scholarly responses to contemporary questions about faith and revelation."
+    },
+    {
+      "id": 9,
+      "slug": "haqiqat_al_khalq",
+      "category_id": 2,
+      "sort_order": 9,
+      "title_ar": "حقيقة الخلق ونظرية التطور",
+      "title_en": "The Truth of Creation",
+      "subtitle_ar": "قراءة علمية وفلسفية",
+      "description_ar": "تناول علمي وفلسفي لحقيقة الخلق ونقد الفرضيات المادية البحتة.",
+      "description_en": "A philosophical and scientific inquiry into creation and materialist theories."
+    },
+    {
+      "id": 10,
+      "slug": "nafkhat_al_baath",
+      "category_id": 2,
+      "sort_order": 10,
+      "title_ar": "نفخة البعث",
+      "title_en": "The Breath of Resurrection",
+      "subtitle_ar": "شواهد الحياة بعد الموت",
+      "description_ar": "براهين عقلية وكونية وإيمانية على حقيقة البعث واليوم الآخر.",
+      "description_en": "Rational, cosmic, and spiritual proofs of the hereafter and resurrection."
+    },
+    {
+      "id": 11,
+      "slug": "tawhidname",
+      "category_id": 2,
+      "sort_order": 11,
+      "title_ar": "توحيدنامه",
+      "title_en": "Tawhidname (Book of Oneness)",
+      "subtitle_ar": "مناجاة وتأملات في التوحيد",
+      "description_ar": "نص روحي مركز في توحيد الله وتعظيمه ومناجاته.",
+      "description_en": "A concise devotional treatise on divine oneness and contemplation."
+    },
+    {
+      "id": 12,
+      "slug": "emerald_hills_1",
+      "category_id": 3,
+      "series_slug": "emerald_hills",
+      "series_title_ar": "تلال القلب الزمردية",
+      "series_title_en": "Emerald Hills of the Heart",
+      "volume_number": 1,
+      "sort_order": 12,
+      "title_ar": "تلال القلب الزمردية — الجزء الأول",
+      "title_en": "Emerald Hills of the Heart — Vol. 1",
+      "subtitle_ar": "نحو حياة القلب والروح",
+      "description_ar": "الجزء الأول من الموسوعة الروحية في مقامات القلوب ومعارج المعرفة الإلهية.",
+      "description_en": "Volume 1 of the spiritual encyclopedia on stations of the heart and inner ascent."
+    },
+    {
+      "id": 13,
+      "slug": "emerald_hills_2",
+      "category_id": 3,
+      "series_slug": "emerald_hills",
+      "series_title_ar": "تلال القلب الزمردية",
+      "series_title_en": "Emerald Hills of the Heart",
+      "volume_number": 2,
+      "sort_order": 13,
+      "title_ar": "تلال القلب الزمردية — الجزء الثاني",
+      "title_en": "Emerald Hills of the Heart — Vol. 2",
+      "subtitle_ar": "نحو حياة القلب والروح",
+      "description_ar": "الجزء الثاني من تلال القلب الزمردية في المقامات والأحوال السنية.",
+      "description_en": "Volume 2 exploring deeper spiritual states, sincerity, and inner awareness."
+    },
+    {
+      "id": 14,
+      "slug": "miraj_al_ruh_salah",
+      "category_id": 3,
+      "sort_order": 14,
+      "title_ar": "معراج الروح: الصلاة",
+      "title_en": "Ascension of the Soul: Prayer",
+      "subtitle_ar": "أسرار الخشوع ومقاصد الصلاة",
+      "description_ar": "دراسة روحية وتربوية في حقيقة الصلاة وأبعادها الإيمانية والنفسية.",
+      "description_en": "A spiritual exploration of ritual prayer, presence of heart, and devotion."
+    },
+    {
+      "id": 15,
+      "slug": "taranim_al_ruh",
+      "category_id": 3,
+      "sort_order": 15,
+      "title_ar": "ترانيم الروح وأشجان القلب",
+      "title_en": "Melodies of the Spirit",
+      "subtitle_ar": "خواطر وجدانية وأدبية",
+      "description_ar": "نصوص أدبية ووجدانية رقيقة تعبر عن أشواق الروح والرجاء.",
+      "description_en": "Poetic spiritual prose expressing longing, hope, and inner reflection."
+    },
+    {
+      "id": 16,
+      "slug": "alwan_wa_zilal",
+      "category_id": 3,
+      "sort_order": 16,
+      "title_ar": "ألوان وظلال",
+      "title_en": "Colors & Shadows",
+      "subtitle_ar": "في مرايا الوجدان والحياة",
+      "description_ar": "مجموعة واسعة من الخواطر والانطباعات الوجدانية والفكرية.",
+      "description_en": "A rich collection of spiritual impressions and literary reflections."
+    },
+    {
+      "id": 17,
+      "slug": "sarh_al_ruh",
+      "category_id": 3,
+      "sort_order": 17,
+      "title_ar": "ونحن نقيم صرح الروح",
+      "title_en": "Raising the Edifice of the Spirit",
+      "subtitle_ar": "في بناء الإنسان الروحي والأخلاقي",
+      "description_ar": "مقالات في إحياء الروح وبناء الأجيال المثالية المسؤولة.",
+      "description_en": "Essays on spiritual revival and nurturing principled, responsible generations."
+    },
+    {
+      "id": 18,
+      "slug": "ishraqat_al_amal",
+      "category_id": 3,
+      "sort_order": 18,
+      "title_ar": "إشراقات الأمل في دياجي الحزن والأسى",
+      "title_en": "Glimmers of Hope",
+      "subtitle_ar": "رسائل الصبر والأمل",
+      "description_ar": "كلمات ملهمة تبعث الأمل والطمأنينة في أوقات الشدة والابتلاء.",
+      "description_en": "Uplifting words of steadfastness and hope during times of sorrow."
+    },
+    {
+      "id": 19,
+      "slug": "nabni_hadaratana",
+      "category_id": 4,
+      "sort_order": 19,
+      "title_ar": "ونحن نبني حضارتنا",
+      "title_en": "Building Our Civilization",
+      "subtitle_ar": "معالم النهوض الحضاري",
+      "description_ar": "رؤية متكاملة لمقومات الحضارة القائمة على العلم والقيم والإنسان.",
+      "description_en": "A comprehensive vision for civilizational renewal rooted in knowledge and values."
+    },
+    {
+      "id": 20,
+      "slug": "turuq_al_irshad",
+      "category_id": 4,
+      "sort_order": 20,
+      "title_ar": "طرق الإرشاد في الفكر والحياة",
+      "title_en": "Paths of Guidance in Thought & Life",
+      "subtitle_ar": "أصول التوجيه والتربية",
+      "description_ar": "منهج عملي في التوجيه والدعوة بالرحمة والحكمة والقدوة الحسنة.",
+      "description_en": "Practical principles of guidance through compassion, wisdom, and example."
+    },
+    {
+      "id": 21,
+      "slug": "al_istiqama",
+      "category_id": 4,
+      "sort_order": 21,
+      "title_ar": "الاستقامة في العمل والدعوة",
+      "title_en": "Steadfastness in Action & Service",
+      "subtitle_ar": "التوازن والاعتدال",
+      "description_ar": "ضوابط الاستقامة والتوازن في العمل العام والتربية والدعوة.",
+      "description_en": "Principles of balance, integrity, and perseverance in service."
+    },
+    {
+      "id": 22,
+      "slug": "al_mawazin",
+      "category_id": 4,
+      "sort_order": 22,
+      "title_ar": "الموازين",
+      "title_en": "Criteria or Lights of the Way",
+      "subtitle_ar": "أضواء على الطريق",
+      "description_ar": "حكم وموازين مركزة لوزن الأفكار والمواقف والأخلاق.",
+      "description_en": "Aphorisms and guiding criteria for thought, character, and discernment."
+    },
+    {
+      "id": 23,
+      "slug": "al_mawshur_1",
+      "category_id": 4,
+      "series_slug": "al_mawshur",
+      "series_title_ar": "الموشور",
+      "series_title_en": "The Prism",
+      "volume_number": 1,
+      "sort_order": 23,
+      "title_ar": "الموشور — الجزء الأول",
+      "title_en": "The Prism — Vol. 1",
+      "subtitle_ar": "حوارات وإجابات فكرية",
+      "description_ar": "إجابات منهجية على تساؤلات فكرية وتاريخية وتربوية معاصرة.",
+      "description_en": "Structured answers to contemporary intellectual, historical, and religious questions."
+    },
+    {
+      "id": 24,
+      "slug": "juhud_al_tajdid",
+      "category_id": 4,
+      "sort_order": 24,
+      "title_ar": "جهود التجديد",
+      "title_en": "Efforts of Renewal",
+      "subtitle_ar": "أفق الاجتهاد والإصلاح",
+      "description_ar": "قراءة في سنن التجديد الفكري والروحي في التاريخ الإسلامي والحاضر.",
+      "description_en": "Reflections on intellectual and spiritual renewal across history and today."
+    },
+    {
+      "id": 25,
+      "slug": "ruh_al_jihad",
+      "category_id": 4,
+      "sort_order": 25,
+      "title_ar": "روح الجهاد وحقيقته في الإسلام",
+      "title_en": "The True Spirit of Striving",
+      "subtitle_ar": "مجاهدة النفس وإعمار الأرض",
+      "description_ar": "بيان المفهوم الأصيل للمجاهدة الداخلية والبناء السلمي في الإسلام.",
+      "description_en": "Clarifying inner spiritual struggle and peaceful moral striving in Islam."
+    },
+    {
+      "id": 26,
+      "slug": "min_al_badhra",
+      "category_id": 4,
+      "sort_order": 26,
+      "title_ar": "من البذرة إلى الثمرة",
+      "title_en": "From Seed to Cedar",
+      "subtitle_ar": "مراحل النضج والبناء",
+      "description_ar": "تأملات في سنن التدرج والصبر في المشاريع التربوية والحضارية.",
+      "description_en": "Meditations on gradual growth and patience in educational and cultural work."
+    },
+    {
+      "id": 27,
+      "slug": "al_ghuraba",
+      "category_id": 4,
+      "sort_order": 27,
+      "title_ar": "الغرباء",
+      "title_en": "The Strangers",
+      "subtitle_ar": "ثبات القيم في زمن المتغيرات",
+      "description_ar": "وقفات مع معنى الثبات على القيم الروحية في عصر الاغتراب.",
+      "description_en": "Reflections on holding fast to spiritual values in an age of alienation."
+    },
+    {
+      "id": 28,
+      "slug": "kalimat_shahida",
+      "category_id": 4,
+      "sort_order": 28,
+      "title_ar": "كلمات شاهدة",
+      "title_en": "Witnessing Words",
+      "subtitle_ar": "شهادات وخطابات فكرية",
+      "description_ar": "مختارات من الكلمات والرسائل الشاهدة على مسيرة الفكر والخدمة.",
+      "description_en": "Selected speeches and witnessing messages on thought and service."
+    },
+    {
+      "id": 29,
+      "slug": "aqabat_fi_sabil_al_haqq",
+      "category_id": 4,
+      "sort_order": 29,
+      "title_ar": "عقبات في سبيل الحق",
+      "title_en": "Obstacles on the Path of Truth",
+      "subtitle_ar": "تشخيص وعلاج",
+      "description_ar": "تحليل للعقبات النفسية والاجتماعية التي تعترض طريق الإصلاح وكيفية تجاوزها.",
+      "description_en": "Diagnosing inner and social obstacles to moral reform and how to overcome them."
+    },
+    {
+      "id": 30,
+      "slug": "jiluna_wa_ishkalatuh",
+      "category_id": 5,
+      "sort_order": 30,
+      "title_ar": "جيلنا وإشكالاته العصرية",
+      "title_en": "Our Generation & Its Challenges",
+      "subtitle_ar": "الشباب والتربية المعاصرة",
+      "description_ar": "معالجة تربوية وفكرية لتحديات الشباب والأسرة في العصر الحديث.",
+      "description_en": "Educational guidance addressing the challenges facing modern youth and families."
+    },
+    {
+      "id": 31,
+      "slug": "lamasat_islah_al_mujtama",
+      "category_id": 5,
+      "sort_order": 31,
+      "title_ar": "لمسات في إصلاح المجتمع",
+      "title_en": "Touches for Social Renewal",
+      "subtitle_ar": "التكافل والوعي المجتمعي",
+      "description_ar": "مقالات عملية في تقوية النسيج الاجتماعي ونشر قيم التعاون والتراحم.",
+      "description_en": "Practical essays on strengthening social harmony, empathy, and civic care."
+    },
+    {
+      "id": 32,
+      "slug": "mawaqif_zaman_al_mihna",
+      "category_id": 5,
+      "sort_order": 32,
+      "title_ar": "مواقف في زمن المحنة",
+      "title_en": "Stances in Times of Trial",
+      "subtitle_ar": "الحكمة والثبات عند الأزمات",
+      "description_ar": "توجيهات ومواقف تربوية وأخلاقية في التعامل مع الأزمات والابتلاءات.",
+      "description_en": "Moral and spiritual stances for navigating trials with wisdom and grace."
+    },
+    {
+      "id": 33,
+      "slug": "al_jarra_al_mashrukha",
+      "category_id": 5,
+      "sort_order": 33,
+      "title_ar": "الجرة المشروخة",
+      "title_en": "The Cracked Pitcher",
+      "subtitle_ar": "دروس وخواطر معاصرة",
+      "description_ar": "سلسلة دروس وتأملات معاصرة في التزكية والحكمة والواقع.",
+      "description_en": "A series of contemporary talks on self-reflection, wisdom, and society."
+    }
+  ]
+}

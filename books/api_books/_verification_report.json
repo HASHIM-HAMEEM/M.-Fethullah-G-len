@@ -1,0 +1,143 @@
+{
+  "verified_api_books": 27,
+  "total_chapters": 1158,
+  "total_words": 1242653,
+  "quality_issues": 0,
+  "books": {
+    "adwa_quraniyya": {
+      "chapters": 49,
+      "words": 66868,
+      "issues": 0
+    },
+    "al_bayan_al_khalid": {
+      "chapters": 11,
+      "words": 126669,
+      "issues": 0
+    },
+    "al_ghuraba": {
+      "chapters": 41,
+      "words": 50724,
+      "issues": 0
+    },
+    "al_istiqama": {
+      "chapters": 32,
+      "words": 53199,
+      "issues": 0
+    },
+    "al_jarra_al_mashrukha": {
+      "chapters": 80,
+      "words": 106075,
+      "issues": 0
+    },
+    "al_mawazin": {
+      "chapters": 174,
+      "words": 12308,
+      "issues": 0
+    },
+    "al_mawshur_1": {
+      "chapters": 41,
+      "words": 41179,
+      "issues": 0
+    },
+    "al_qadar": {
+      "chapters": 27,
+      "words": 29677,
+      "issues": 0
+    },
+    "al_radd_ala_shubuhat": {
+      "chapters": 31,
+      "words": 48429,
+      "issues": 0
+    },
+    "alwan_wa_zilal": {
+      "chapters": 210,
+      "words": 6783,
+      "issues": 0
+    },
+    "emerald_hills_1": {
+      "chapters": 47,
+      "words": 41003,
+      "issues": 0
+    },
+    "haqiqat_al_khalq": {
+      "chapters": 24,
+      "words": 24152,
+      "issues": 0
+    },
+    "ishraqat_al_amal": {
+      "chapters": 38,
+      "words": 59872,
+      "issues": 0
+    },
+    "jiluna_wa_ishkalatuh": {
+      "chapters": 28,
+      "words": 45412,
+      "issues": 0
+    },
+    "juhud_al_tajdid": {
+      "chapters": 43,
+      "words": 67208,
+      "issues": 0
+    },
+    "kalimat_shahida": {
+      "chapters": 8,
+      "words": 32246,
+      "issues": 0
+    },
+    "khawatir_al_fatiha": {
+      "chapters": 21,
+      "words": 45838,
+      "issues": 0
+    },
+    "mawaqif_zaman_al_mihna": {
+      "chapters": 26,
+      "words": 52914,
+      "issues": 0
+    },
+    "min_al_badhra": {
+      "chapters": 10,
+      "words": 41377,
+      "issues": 0
+    },
+    "nabni_hadaratana": {
+      "chapters": 15,
+      "words": 40864,
+      "issues": 0
+    },
+    "nafkhat_al_baath": {
+      "chapters": 22,
+      "words": 17265,
+      "issues": 0
+    },
+    "nahwa_aqida_sahiha": {
+      "chapters": 35,
+      "words": 37632,
+      "issues": 0
+    },
+    "ruh_al_jihad": {
+      "chapters": 20,
+      "words": 26789,
+      "issues": 0
+    },
+    "sarh_al_ruh": {
+      "chapters": 22,
+      "words": 31813,
+      "issues": 0
+    },
+    "shadd_al_rihal": {
+      "chapters": 40,
+      "words": 51855,
+      "issues": 0
+    },
+    "taranim_al_ruh": {
+      "chapters": 31,
+      "words": 43080,
+      "issues": 0
+    },
+    "turuq_al_irshad": {
+      "chapters": 32,
+      "words": 41422,
+      "issues": 0
+    }
+  }
+}

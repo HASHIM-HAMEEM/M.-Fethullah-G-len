@@ -1,0 +1,23 @@
+# Gradle & Android build outputs
+.gradle/
+.kotlin/
+build/
+app/build/
+local.properties
+
+# IDE & OS metadata
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Python caches
+__pycache__/
+*.py[cod]
+
+# Keystores & secrets
+*.jks
+*.keystore
+*.p12
+.env
+.env.*

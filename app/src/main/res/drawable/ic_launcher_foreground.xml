@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Delicate symmetrical copperplate sunburst rays radiating from the lantern -->
+    <path
+        android:strokeColor="#B8FAF9F6"
+        android:strokeWidth="1.1"
+        android:strokeLineCap="round"
+        android:pathData="M34,54 L23,54 M74,54 L85,54 M36,44 L26,38 M72,44 L82,38 M36,64 L26,70 M72,64 L82,70 M40,36 L33,28 M68,36 L75,28 M40,72 L33,80 M68,72 L75,80" />
+
+    <!-- Fine suspension chain -->
+    <path
+        android:strokeColor="#FAF9F6"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:pathData="M54,20 L54,32" />
+    <path
+        android:strokeColor="#FAF9F6"
+        android:strokeWidth="1.5"
+        android:pathData="M54,34 m-2.3,0 a2.3,2.3 0 1,0 4.6,0 a2.3,2.3 0 1,0 -4.6,0" />
+
+    <!-- Classical Islamic filigree lantern dome -->
+    <path
+        android:strokeColor="#FAF9F6"
+        android:strokeWidth="2.1"
+        android:strokeLineJoin="round"
+        android:pathData="M43,45 C44,39 49,36.5 54,36.5 C59,36.5 64,39 65,45 Z" />
+
+    <!-- Lantern hexagonal glass body -->
+    <path
+        android:strokeColor="#FAF9F6"
+        android:strokeWidth="2.1"
+        android:strokeLineJoin="round"
+        android:pathData="M43,45 L65,45 L63.5,67 L44.5,67 Z" />
+    <!-- Inner glass mullions -->
+    <path
+        android:strokeColor="#DDF5F4F0"
+        android:strokeWidth="1.3"
+        android:pathData="M49,45 L49.5,67 M59,45 L58.5,67" />
+
+    <!-- Luminous inner flame droplet -->
+    <path
+        android:fillColor="#FAF9F6"
+        android:pathData="M54,50.5 C56.2,53.8 57.2,56 57.2,58 C57.2,59.9 55.8,61.4 54,61.4 C52.2,61.4 50.8,59.9 50.8,58 C50.8,56 51.8,53.8 54,50.5 Z" />
+
+    <!-- Lower tapered filigree base & finial -->
+    <path
+        android:strokeColor="#FAF9F6"
+        android:strokeWidth="2.1"
+        android:strokeLineJoin="round"
+        android:pathData="M44.5,67 L63.5,67 C61,72.5 57.5,75.5 54,77.5 C50.5,75.5 47,72.5 44.5,67 Z" />
+    <path
+        android:fillColor="#FAF9F6"
+        android:pathData="M54,79.5 m-1.8,0 a1.8,1.8 0 1,0 3.6,0 a1.8,1.8 0 1,0 -3.6,0" />
+
+    <!-- Subtle crescent accent below lantern -->
+    <path
+        android:strokeColor="#C8FAF9F6"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:pathData="M46.5,84.5 C49,87.2 59,87.2 61.5,84.5" />
+</vector>
