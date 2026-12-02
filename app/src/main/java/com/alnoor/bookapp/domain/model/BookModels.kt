@@ -226,4 +226,33 @@ data class ReaderSettings(
     val fontStyle: ReaderFontStyle = ReaderFontStyle.NASKH,
     val textAlign: ReaderTextAlign = ReaderTextAlign.START,
     val keepScreenOn: Boolean = true,
+    val dailyGoalMinutes: Int = 15,
+    val audioSpeed: Float = 1.0f,
+)
+
+@Immutable
+data class DailyReadingStat(
+    val dateKey: String,        // yyyy-MM-dd
+    val dayOfWeek: Int,         // Calendar.SUNDAY (1) .. Calendar.SATURDAY (7)
+    val totalSeconds: Int,
+)
+
+@Immutable
+data class BookReadingTime(
+    val bookId: Int,
+    val totalSeconds: Int,
+)
+
+@Immutable
+data class ReadingAnalyticsSummary(
+    val todaySeconds: Int = 0,
+    val dailyGoalMinutes: Int = 15,
+    val dailyGoalProgress: Float = 0f,
+    val goalReachedToday: Boolean = false,
+    val currentStreakDays: Int = 0,
+    val longestStreakDays: Int = 0,
+    val totalSecondsAllTime: Int = 0,
+    val totalActiveDays: Int = 0,
+    val last7Days: List<DailyReadingStat> = emptyList(),
+    val topBooksByTime: List<BookReadingTime> = emptyList(),
 )

@@ -56,6 +56,12 @@ fun buildEditorialParagraphText(
     quranColor: Color,
     searchRanges: List<IntRange> = emptyList(),
     searchHighlightBg: Color = Color.Transparent,
+    activeSearchRange: IntRange? = null,
+    activeSearchBg: Color = Color.Transparent,
+    activeSearchInk: Color = Color.Unspecified,
+    spokenRange: IntRange? = null,
+    spokenHighlightBg: Color = Color.Transparent,
+    spokenInk: Color = Color.Unspecified,
 ): AnnotatedString = buildAnnotatedString {
     append(text)
 
@@ -86,6 +92,38 @@ fun buildEditorialParagraphText(
                 style = SpanStyle(
                     background = searchHighlightBg,
                     fontWeight = FontWeight.Bold,
+                ),
+                start = safeStart,
+                end = safeEnd,
+            )
+        }
+    }
+
+    if (activeSearchRange != null && activeSearchBg != Color.Transparent) {
+        val safeStart = activeSearchRange.first.coerceIn(0, text.length)
+        val safeEnd = (activeSearchRange.last + 1).coerceIn(safeStart, text.length)
+        if (safeEnd > safeStart) {
+            addStyle(
+                style = SpanStyle(
+                    background = activeSearchBg,
+                    color = activeSearchInk,
+                    fontWeight = FontWeight.Bold,
+                ),
+                start = safeStart,
+                end = safeEnd,
+            )
+        }
+    }
+
+    if (spokenRange != null && spokenHighlightBg != Color.Transparent) {
+        val safeStart = spokenRange.first.coerceIn(0, text.length)
+        val safeEnd = (spokenRange.last + 1).coerceIn(safeStart, text.length)
+        if (safeEnd > safeStart) {
+            addStyle(
+                style = SpanStyle(
+                    background = spokenHighlightBg,
+                    color = spokenInk,
+                    fontWeight = FontWeight.SemiBold,
                 ),
                 start = safeStart,
                 end = safeEnd,

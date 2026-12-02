@@ -1,12 +1,15 @@
 package com.alnoor.bookapp.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,13 +19,20 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -50,6 +60,7 @@ import com.alnoor.bookapp.domain.model.HighlightColor
 import com.alnoor.bookapp.ui.components.BookIcons
 import com.alnoor.bookapp.ui.components.QafBookCoverThumbnail
 import com.alnoor.bookapp.ui.components.QafCircleButton
+import com.alnoor.bookapp.ui.components.QafPrimaryCapsule
 import com.alnoor.bookapp.ui.components.QafSlidingSegmentedControl
 import com.alnoor.bookapp.ui.components.QafTagPill
 import com.alnoor.bookapp.ui.components.SegmentedItem
@@ -61,11 +72,13 @@ import com.alnoor.bookapp.ui.theme.LocalUiStrings
 import com.alnoor.bookapp.ui.theme.UiArabicFontFamily
 
 /**
- * Multi-book Saved (Bookmarks & Highlights) screen:
- * - Spring-animated QafSlidingSegmentedControl for Bookmarks vs Highlights
- * - Groups saved passages cleanly by book with miniature copperplate cover headers
- * - Arabic excerpts strictly render Right-to-Left in Noto Naskh Arabic
+ * Multi-book Saved (Bookmarks, Highlights & Notes) screen:
+ * - Spring-animated QafSlidingSegmentedControl for Bookmarks vs Highlights & Notes
+ * - Filter highlights by color OR "With Notes"
+ * - Edit note & highlight color directly in-place via bottom sheet, or tap passage to jump to Reader
+ * - Enlarged 36dp touch targets for Edit & Delete so row actions never accidentally mis-tap
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryScreen(
     books: List<BookSummary>,
@@ -75,6 +88,7 @@ fun LibraryScreen(
     onOpenParagraph: (bookId: Int, chapterId: Int, paragraphId: Int) -> Unit,
     onDeleteBookmark: (paragraphId: Int) -> Unit,
     onDeleteHighlight: (paragraphId: Int) -> Unit,
+    onUpdateHighlight: (Highlight, HighlightColor, String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalEditorialPalette.current
@@ -84,10 +98,16 @@ fun LibraryScreen(
 
     var selectedTab by remember { mutableIntStateOf(0) }
     var selectedColorFilter by remember { mutableStateOf<HighlightColor?>(null) }
+    var notesOnlyFilter by remember { mutableStateOf(false) }
+    var editingHighlight by remember { mutableStateOf<Highlight?>(null) }
 
-    val filteredHighlights = remember(highlights, selectedColorFilter) {
-        if (selectedColorFilter == null) highlights
-        else highlights.filter { it.color == selectedColorFilter }
+    val hasAnyNotes = remember(highlights) { highlights.any { it.note.isNotBlank() } }
+
+    val filteredHighlights = remember(highlights, selectedColorFilter, notesOnlyFilter) {
+        highlights.filter { hl ->
+            (selectedColorFilter == null || hl.color == selectedColorFilter) &&
+                (!notesOnlyFilter || hl.note.isNotBlank())
+        }
     }
 
     val groupedBookmarks = remember(bookmarks) {
@@ -114,7 +134,7 @@ fun LibraryScreen(
         ) {
             QafCircleButton(
                 icon = BookIcons.QafMenu,
-                contentDescription = "Menu",
+                contentDescription = if (strings.isEnglish) "Menu" else "القائمة",
                 size = 38.dp,
                 iconSize = 18.dp,
                 onClick = onOpenDrawer,
@@ -144,19 +164,34 @@ fun LibraryScreen(
         )
 
         if (selectedTab == 1 && highlights.isNotEmpty()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 6.dp),
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                ColorFilterPill(
-                    label = strings.all,
-                    dotColor = null,
-                    selected = selectedColorFilter == null,
-                    onClick = { selectedColorFilter = null },
-                )
-                HighlightColor.entries.forEach { hc ->
+                item(key = "hl_f_all") {
+                    ColorFilterPill(
+                        label = strings.all,
+                        dotColor = null,
+                        selected = selectedColorFilter == null && !notesOnlyFilter,
+                        onClick = {
+                            selectedColorFilter = null
+                            notesOnlyFilter = false
+                        },
+                    )
+                }
+                if (hasAnyNotes) {
+                    item(key = "hl_f_notes") {
+                        ColorFilterPill(
+                            label = if (strings.isEnglish) "Notes" else "ملاحظات",
+                            dotColor = null,
+                            selected = notesOnlyFilter,
+                            onClick = { notesOnlyFilter = !notesOnlyFilter },
+                        )
+                    }
+                }
+                items(HighlightColor.entries.size) { idx ->
+                    val hc = HighlightColor.entries[idx]
                     ColorFilterPill(
                         label = strings.colorLabel(hc),
                         dotColor = palette.highlightSwatch(hc),
@@ -205,13 +240,13 @@ fun LibraryScreen(
                                         QafTagPill(text = bm.chapterTitle, modifier = Modifier.weight(1f, fill = false))
                                         IconButton(
                                             onClick = { onDeleteBookmark(bm.paragraphId) },
-                                            modifier = Modifier.size(26.dp),
+                                            modifier = Modifier.size(36.dp),
                                         ) {
                                             Icon(
                                                 BookIcons.Delete,
                                                 contentDescription = strings.delete,
                                                 tint = palette.inkMuted,
-                                                modifier = Modifier.size(15.dp),
+                                                modifier = Modifier.size(16.dp),
                                             )
                                         }
                                     }
@@ -285,16 +320,32 @@ fun LibraryScreen(
                                             )
                                             QafTagPill(text = hl.chapterTitle)
                                         }
-                                        IconButton(
-                                            onClick = { onDeleteHighlight(hl.paragraphId) },
-                                            modifier = Modifier.size(26.dp),
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(2.dp),
                                         ) {
-                                            Icon(
-                                                BookIcons.Delete,
-                                                contentDescription = strings.delete,
-                                                tint = palette.inkMuted,
-                                                modifier = Modifier.size(15.dp),
-                                            )
+                                            IconButton(
+                                                onClick = { editingHighlight = hl },
+                                                modifier = Modifier.size(36.dp),
+                                            ) {
+                                                Icon(
+                                                    BookIcons.EditPencil,
+                                                    contentDescription = if (strings.isEnglish) "Edit note" else "تعديل الملاحظة",
+                                                    tint = palette.inkMuted,
+                                                    modifier = Modifier.size(16.dp),
+                                                )
+                                            }
+                                            IconButton(
+                                                onClick = { onDeleteHighlight(hl.paragraphId) },
+                                                modifier = Modifier.size(36.dp),
+                                            ) {
+                                                Icon(
+                                                    BookIcons.Delete,
+                                                    contentDescription = strings.delete,
+                                                    tint = palette.inkMuted,
+                                                    modifier = Modifier.size(16.dp),
+                                                )
+                                            }
                                         }
                                     }
                                     Text(
@@ -316,17 +367,35 @@ fun LibraryScreen(
                                             .padding(12.dp),
                                     )
                                     if (hl.note.isNotBlank()) {
-                                        Text(
-                                            text = hl.note,
-                                            style = TextStyle(
-                                                fontFamily = uiFont,
-                                                fontSize = 13.sp,
-                                                lineHeight = 21.sp,
-                                                color = palette.inkSecondary,
-                                                textDirection = TextDirection.Content,
-                                            ),
-                                            modifier = Modifier.fillMaxWidth(),
-                                        )
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(IntrinsicSize.Min)
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(palette.surfaceSubtle)
+                                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .width(2.5.dp)
+                                                    .fillMaxHeight()
+                                                    .clip(CircleShape)
+                                                    .background(palette.highlightSwatch(hl.color)),
+                                            )
+                                            Text(
+                                                text = hl.note,
+                                                style = TextStyle(
+                                                    fontFamily = uiFont,
+                                                    fontSize = 13.sp,
+                                                    lineHeight = 20.sp,
+                                                    color = palette.inkPrimary,
+                                                    textDirection = TextDirection.Content,
+                                                ),
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -339,6 +408,119 @@ fun LibraryScreen(
                             }
                         }
                     }
+                }
+            }
+        }
+    }
+
+    // Inline Highlight & Note Editor Sheet directly inside Saved
+    editingHighlight?.let { target ->
+        var editedColor by remember(target.paragraphId) { mutableStateOf(target.color) }
+        var editedNote by remember(target.paragraphId) { mutableStateOf(target.note) }
+
+        ModalBottomSheet(
+            onDismissRequest = { editingHighlight = null },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = palette.surfaceElevated,
+            contentColor = palette.inkPrimary,
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp)
+                    .padding(bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = if (strings.isEnglish) "Edit Highlight & Note" else "تعديل التظليل والملاحظة",
+                        fontFamily = uiFont,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.sp,
+                        color = palette.inkPrimary,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        HighlightColor.entries.forEach { hc ->
+                            val isSelected = editedColor == hc
+                            Box(
+                                modifier = Modifier
+                                    .size(26.dp)
+                                    .clip(CircleShape)
+                                    .background(palette.highlightSwatch(hc).copy(alpha = if (isSelected) 1f else 0.45f))
+                                    .qafBounceClick(pressedScale = 0.9f, onClick = { editedColor = hc }),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (isSelected) {
+                                    Icon(
+                                        BookIcons.Check,
+                                        contentDescription = strings.colorLabel(hc),
+                                        tint = Color.White,
+                                        modifier = Modifier.size(13.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                OutlinedTextField(
+                    value = editedNote,
+                    onValueChange = { editedNote = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    textStyle = TextStyle(
+                        fontFamily = uiFont,
+                        fontSize = 13.5.sp,
+                        color = palette.inkPrimary,
+                        textDirection = TextDirection.Content,
+                    ),
+                    placeholder = {
+                        Text(
+                            strings.notePlaceholder,
+                            fontFamily = uiFont,
+                            fontSize = 13.sp,
+                            color = palette.inkMuted,
+                        )
+                    },
+                    minLines = 2,
+                    maxLines = 5,
+                    shape = RoundedCornerShape(14.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = palette.inkPrimary,
+                        unfocusedBorderColor = palette.cardBorder,
+                        focusedTextColor = palette.inkPrimary,
+                        unfocusedTextColor = palette.inkPrimary,
+                    ),
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            onDeleteHighlight(target.paragraphId)
+                            editingHighlight = null
+                        },
+                        modifier = Modifier.height(48.dp),
+                        shape = RoundedCornerShape(24.dp),
+                        border = BorderStroke(1.dp, palette.cardBorder),
+                    ) {
+                        Text(strings.delete, fontFamily = uiFont, color = palette.danger, fontSize = 13.sp)
+                    }
+                    QafPrimaryCapsule(
+                        label = strings.save,
+                        onClick = {
+                            onUpdateHighlight(target, editedColor, editedNote)
+                            editingHighlight = null
+                        },
+                        height = 48.dp,
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
         }

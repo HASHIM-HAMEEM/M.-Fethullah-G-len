@@ -313,6 +313,11 @@ fun IndexScreen(
                                         fontFamily = UiArabicFontFamily,
                                         fontSize = 13.5.sp,
                                         color = palette.inkPrimary,
+                                        textDirection = if (chapterFilter.isEmpty() && strings.isEnglish) {
+                                            TextDirection.Ltr
+                                        } else {
+                                            TextDirection.ContentOrRtl
+                                        },
                                     ),
                                     cursorBrush = SolidColor(palette.inkPrimary),
                                     modifier = Modifier.fillMaxWidth(),

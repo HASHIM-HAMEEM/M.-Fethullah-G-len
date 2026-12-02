@@ -132,7 +132,7 @@ fun QafFloatingPillDock(
                 scaleX = dockScale
                 scaleY = dockScale
             }
-            .width(308.dp)
+            .width(326.dp)
             .height(54.dp)
             .shadow(
                 elevation = if (isScrubbing) 20.dp else if (palette.isDark) 10.dp else 15.dp,
@@ -262,8 +262,9 @@ fun QafFloatingPillDock(
         val tabWidth = maxWidth / DOCK_TABS.size
         val tabWidthPx = with(density) { tabWidth.toPx() }
         val visualPos = pillProgress.value.coerceIn(0f, DOCK_TABS.lastIndex.toFloat())
+        // Under RTL, Compose aligns TopStart to the right edge (slot 0), so moving toward slot 2 translates negatively (leftward).
         val txPx = if (isRtl) {
-            (DOCK_TABS.lastIndex - visualPos) * tabWidthPx
+            -visualPos * tabWidthPx
         } else {
             visualPos * tabWidthPx
         }
@@ -315,20 +316,20 @@ fun QafFloatingPillDock(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                        modifier = Modifier.padding(horizontal = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.padding(horizontal = 4.dp),
                     ) {
                         Icon(
                             imageVector = icon,
                             contentDescription = label,
                             tint = contentColor,
-                            modifier = Modifier.size(16.dp),
+                            modifier = Modifier.size(15.dp),
                         )
                         Text(
                             text = label,
                             fontFamily = uiFont,
                             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                            fontSize = 12.sp,
+                            fontSize = if (strings.isEnglish) 12.sp else 11.5.sp,
                             color = contentColor,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,

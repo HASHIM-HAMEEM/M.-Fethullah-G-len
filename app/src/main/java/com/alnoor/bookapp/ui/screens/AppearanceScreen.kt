@@ -96,6 +96,7 @@ fun AppearanceScreen(
     onSetFontStyle: (ReaderFontStyle) -> Unit,
     onSetTextAlign: (ReaderTextAlign) -> Unit,
     onSetKeepScreenOn: (Boolean) -> Unit,
+    onOpenAuthor: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalEditorialPalette.current
@@ -184,7 +185,7 @@ fun AppearanceScreen(
                         .padding(horizontal = 8.dp, vertical = 2.5.dp),
                 ) {
                     Text(
-                        text = "${strings.fontLabel(settings.fontStyle)}  ·  ${liveFontSize.toInt()}  ·  ${String.format("%.2f×", liveLineHeight)}",
+                        text = "${strings.fontLabel(settings.fontStyle)}  ·  ${liveFontSize.toInt()}  ·  ${String.format(java.util.Locale.US, "%.2f×", liveLineHeight)}",
                         fontFamily = uiFont,
                         fontWeight = FontWeight.Medium,
                         fontSize = 10.sp,
@@ -292,7 +293,7 @@ fun AppearanceScreen(
 
                 // SECTION 3: TYPOGRAPHY & READING
                 SettingsGroup(title = strings.sectionReading) {
-                    // Reading Mode
+                    // Reading Mode (Scroll vs Full-Book Pages)
                     SettingsBlock(label = strings.readingMode) {
                         QafSlidingSegmentedControl(
                             items = listOf(
@@ -347,7 +348,7 @@ fun AppearanceScreen(
                     // Smooth 120Hz Line Spacing Slider
                     QafSmoothSliderRow(
                         label = strings.lineSpacing,
-                        valueText = String.format("%.2f×", liveLineHeight),
+                        valueText = String.format(java.util.Locale.US, "%.2f×", liveLineHeight),
                         value = liveLineHeight,
                         valueRange = 1.50f..2.30f,
                         stepSize = 0.05f,
@@ -418,6 +419,57 @@ fun AppearanceScreen(
                             onCheckedChange = onSetKeepScreenOn,
                         )
                     }
+                }
+
+                HorizontalDivider(color = palette.divider, thickness = 0.8.dp)
+
+                // About the Author Link Row
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(palette.surfaceSubtle)
+                        .border(0.8.dp, palette.cardBorder, RoundedCornerShape(14.dp))
+                        .qafBounceClick(pressedScale = 0.98f) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onOpenAuthor()
+                        }
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Icon(
+                            imageVector = BookIcons.FeatherQuill,
+                            contentDescription = null,
+                            tint = palette.inkPrimary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Text(
+                                text = strings.aboutAuthor,
+                                fontFamily = uiFont,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 13.5.sp,
+                                color = palette.inkPrimary,
+                            )
+                            Text(
+                                text = "${strings.authorDisplay} · 1941–2024",
+                                fontFamily = uiFont,
+                                fontSize = 11.5.sp,
+                                color = palette.inkMuted,
+                            )
+                        }
+                    }
+                    Icon(
+                        imageVector = BookIcons.ChevronForward,
+                        contentDescription = strings.aboutAuthor,
+                        tint = palette.inkMuted,
+                        modifier = Modifier.size(16.dp),
+                    )
                 }
 
                 // Quiet Library Footer

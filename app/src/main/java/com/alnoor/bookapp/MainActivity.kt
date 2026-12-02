@@ -55,10 +55,12 @@ import com.alnoor.bookapp.ui.BookViewModel
 import com.alnoor.bookapp.ui.components.QafFloatingPillDock
 import com.alnoor.bookapp.ui.components.QafSidebarDrawerContent
 import com.alnoor.bookapp.ui.screens.AppearanceScreen
+import com.alnoor.bookapp.ui.screens.AuthorBiographyScreen
 import com.alnoor.bookapp.ui.screens.HomeScreen
 import com.alnoor.bookapp.ui.screens.IndexScreen
 import com.alnoor.bookapp.ui.screens.LibraryScreen
 import com.alnoor.bookapp.ui.screens.ReaderScreen
+import com.alnoor.bookapp.ui.screens.ReadingStatsScreen
 import com.alnoor.bookapp.ui.screens.SearchScreen
 import com.alnoor.bookapp.ui.theme.AlNoorTheme
 import com.alnoor.bookapp.ui.theme.LocalEditorialPalette
@@ -81,10 +83,12 @@ class MainActivity : ComponentActivity() {
                 )
             )
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+            val bookStreams by viewModel.bookStreams.collectAsStateWithLifecycle()
             val settings by viewModel.settings.collectAsStateWithLifecycle()
             val bookmarks by viewModel.bookmarks.collectAsStateWithLifecycle()
             val highlights by viewModel.highlights.collectAsStateWithLifecycle()
             val progressByBook by viewModel.progressByBook.collectAsStateWithLifecycle()
+            val readingAnalytics by viewModel.readingAnalytics.collectAsStateWithLifecycle()
 
             val isDark = paletteFor(settings.theme).isDark
             LaunchedEffect(isDark) {
@@ -167,7 +171,6 @@ class MainActivity : ComponentActivity() {
                                     books = uiState.books,
                                     activeBook = activeBook,
                                     progressByBook = progressByBook,
-                                    currentTheme = settings.theme,
                                     savedCount = savedCount,
                                     onClose = { scope.launch { drawerState.close() } },
                                     onSelectBook = { bid, openIdx ->
@@ -178,9 +181,13 @@ class MainActivity : ComponentActivity() {
                                         scope.launch { drawerState.close() }
                                         viewModel.navigateTo(AppDestination.SAVED)
                                     },
-                                    onOpenSearch = {
+                                    onOpenStats = {
                                         scope.launch { drawerState.close() }
-                                        viewModel.navigateTo(AppDestination.SEARCH)
+                                        viewModel.navigateTo(AppDestination.STATS)
+                                    },
+                                    onOpenAuthor = {
+                                        scope.launch { drawerState.close() }
+                                        viewModel.navigateTo(AppDestination.AUTHOR)
                                     },
                                     onOpenSettings = {
                                         scope.launch { drawerState.close() }
@@ -223,7 +230,10 @@ class MainActivity : ComponentActivity() {
                                         activeBook = activeBook,
                                         activeBookParts = uiState.partsWithChapters,
                                         progressByBook = progressByBook,
+                                        analytics = readingAnalytics,
                                         onOpenDrawer = { scope.launch { drawerState.open() } },
+                                        onOpenStats = { viewModel.navigateTo(AppDestination.STATS) },
+                                        onOpenAuthor = { viewModel.navigateTo(AppDestination.AUTHOR) },
                                         onContinueReading = { viewModel.continueReading() },
                                         onSelectBook = { bid, openIdx ->
                                             viewModel.selectBook(bookId = bid, openReader = !openIdx, openIndex = openIdx)
@@ -231,30 +241,37 @@ class MainActivity : ComponentActivity() {
                                         onOpenIndex = { viewModel.navigateTo(AppDestination.INDEX) },
                                     )
 
-                                    AppDestination.READER -> ReaderScreen(
-                                        book = uiState.reader.book ?: activeBook,
-                                        readerState = uiState.reader,
-                                        partsWithChapters = uiState.partsWithChapters,
-                                        settings = settings,
-                                        bookmarks = bookmarks,
-                                        highlights = highlights,
-                                        completedChapterIds = activeProgress.completedChapterIds,
-                                        onBack = { viewModel.navigateBack() },
-                                        onSelectChapter = { cid -> viewModel.openChapter(bookId = activeBook.id, chapterId = cid) },
-                                        onNextChapter = viewModel::openNextChapter,
-                                        onPreviousChapter = viewModel::openPreviousChapter,
-                                        onReportProgress = viewModel::reportReadingPosition,
-                                        onToggleBookmark = viewModel::toggleBookmark,
-                                        onSaveHighlight = viewModel::saveHighlight,
-                                        onDeleteHighlight = viewModel::deleteHighlight,
-                                        onSetTheme = viewModel::setTheme,
-                                        onSetReadingMode = viewModel::setReadingMode,
-                                        onSetFontSize = viewModel::setFontSize,
-                                        onSetLineHeight = viewModel::setLineHeight,
-                                        onSetFontStyle = viewModel::setFontStyle,
-                                        onSetTextAlign = viewModel::setTextAlign,
-                                        onSetKeepScreenOn = viewModel::setKeepScreenOn,
-                                    )
+                                    AppDestination.READER -> {
+                                        val readerBook = uiState.reader.book ?: activeBook
+                                        val readerProgress = progressByBook[readerBook.id] ?: ReadingProgress(bookId = readerBook.id)
+                                        ReaderScreen(
+                                            book = readerBook,
+                                            readerState = uiState.reader,
+                                            bookStream = bookStreams[readerBook.id],
+                                            partsWithChapters = uiState.partsWithChapters,
+                                            completedChapterIds = readerProgress.completedChapterIds,
+                                            settings = settings,
+                                            bookmarks = bookmarks,
+                                            highlights = highlights,
+                                            onBack = { viewModel.navigateBack() },
+                                            onEnsureBookLoaded = viewModel::ensureBookStreamLoaded,
+                                            onSelectChapter = { bid, cid -> viewModel.openChapter(bookId = bid, chapterId = cid) },
+                                            onUpdateActiveChapter = viewModel::updateActiveChapterIndicator,
+                                            onReportProgress = viewModel::reportReadingPosition,
+                                            onRecordReadingSeconds = viewModel::recordReadingTime,
+                                            onToggleBookmark = viewModel::toggleBookmark,
+                                            onSaveHighlight = viewModel::saveHighlight,
+                                            onDeleteHighlight = viewModel::deleteHighlight,
+                                            onSetTheme = viewModel::setTheme,
+                                            onSetReadingMode = viewModel::setReadingMode,
+                                            onSetFontSize = viewModel::setFontSize,
+                                            onSetLineHeight = viewModel::setLineHeight,
+                                            onSetFontStyle = viewModel::setFontStyle,
+                                            onSetTextAlign = viewModel::setTextAlign,
+                                            onSetKeepScreenOn = viewModel::setKeepScreenOn,
+                                            onSetAudioSpeed = viewModel::setAudioSpeed,
+                                        )
+                                    }
 
                                     AppDestination.INDEX -> IndexScreen(
                                         book = activeBook,
@@ -262,7 +279,10 @@ class MainActivity : ComponentActivity() {
                                         progress = activeProgress,
                                         onBack = { viewModel.navigateBack() },
                                         onOpenChapter = { cid -> viewModel.openChapter(bookId = activeBook.id, chapterId = cid) },
-                                        onOpenSearch = { viewModel.navigateTo(AppDestination.SEARCH) },
+                                        onOpenSearch = {
+                                            viewModel.setSearchScope(activeBook.id)
+                                            viewModel.navigateTo(AppDestination.SEARCH)
+                                        },
                                     )
 
                                     AppDestination.SAVED -> LibraryScreen(
@@ -280,6 +300,7 @@ class MainActivity : ComponentActivity() {
                                         },
                                         onDeleteBookmark = viewModel::deleteBookmark,
                                         onDeleteHighlight = viewModel::deleteHighlight,
+                                        onUpdateHighlight = viewModel::updateHighlight,
                                     )
 
                                     AppDestination.SEARCH -> SearchScreen(
@@ -302,6 +323,26 @@ class MainActivity : ComponentActivity() {
                                         },
                                     )
 
+                                    AppDestination.STATS -> ReadingStatsScreen(
+                                        analytics = readingAnalytics,
+                                        books = uiState.books,
+                                        progressByBook = progressByBook,
+                                        onBack = { viewModel.navigateBack() },
+                                        onSetDailyGoalMinutes = viewModel::setDailyGoalMinutes,
+                                        onOpenBook = { bid ->
+                                            viewModel.selectBook(bookId = bid, openReader = true, openIndex = false)
+                                        },
+                                    )
+
+                                    AppDestination.AUTHOR -> AuthorBiographyScreen(
+                                        libraryMeta = uiState.libraryMeta,
+                                        books = uiState.books,
+                                        onBack = { viewModel.navigateBack() },
+                                        onSelectBook = { bid ->
+                                            viewModel.selectBook(bookId = bid, openReader = false, openIndex = true)
+                                        },
+                                    )
+
                                     AppDestination.SETTINGS -> AppearanceScreen(
                                         libraryMeta = uiState.libraryMeta,
                                         settings = settings,
@@ -314,6 +355,7 @@ class MainActivity : ComponentActivity() {
                                         onSetFontStyle = viewModel::setFontStyle,
                                         onSetTextAlign = viewModel::setTextAlign,
                                         onSetKeepScreenOn = viewModel::setKeepScreenOn,
+                                        onOpenAuthor = { viewModel.navigateTo(AppDestination.AUTHOR) },
                                     )
                                 }
                             }

@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -97,19 +98,21 @@ fun SearchScreen(
     val focusRequester = remember { FocusRequester() }
     val bookById = remember(books) { books.associateBy { it.id } }
 
-    val matchingBooks = remember(books, searchState.query) {
+    val matchingBooks = remember(books, searchState.query, searchState.scopeBookId) {
         val raw = searchState.query.trim()
         if (raw.length < 2) emptyList()
         else {
             val normAr = ArabicNormalizer.normalizeForSearch(raw)
             val lowEn = raw.lowercase()
             books.filter { bk ->
-                bk.isAvailable && (
-                    ArabicNormalizer.normalizeForSearch(bk.titleAr).contains(normAr) ||
-                        ArabicNormalizer.normalizeForSearch(bk.subtitleAr).contains(normAr) ||
-                        bk.titleEn.lowercase().contains(lowEn) ||
-                        bk.descriptionEn.lowercase().contains(lowEn)
-                    )
+                bk.isAvailable &&
+                    (searchState.scopeBookId == null || bk.id == searchState.scopeBookId) &&
+                    (
+                        ArabicNormalizer.normalizeForSearch(bk.titleAr).contains(normAr) ||
+                            ArabicNormalizer.normalizeForSearch(bk.subtitleAr).contains(normAr) ||
+                            bk.titleEn.lowercase().contains(lowEn) ||
+                            bk.descriptionEn.lowercase().contains(lowEn)
+                        )
             }
         }
     }
@@ -130,7 +133,7 @@ fun SearchScreen(
         ) {
             QafCircleButton(
                 icon = BookIcons.QafMenu,
-                contentDescription = "Menu",
+                contentDescription = if (strings.isEnglish) "Menu" else "القائمة",
                 size = 38.dp,
                 iconSize = 18.dp,
                 onClick = onOpenDrawer,
@@ -173,7 +176,11 @@ fun SearchScreen(
                                 fontFamily = UiArabicFontFamily,
                                 fontSize = 14.sp,
                                 color = palette.inkPrimary,
-                                textDirection = TextDirection.ContentOrRtl,
+                                textDirection = if (searchState.query.isEmpty() && strings.isEnglish) {
+                                    TextDirection.Ltr
+                                } else {
+                                    TextDirection.ContentOrRtl
+                                },
                             ),
                             cursorBrush = SolidColor(palette.inkPrimary),
                             modifier = Modifier
@@ -181,10 +188,19 @@ fun SearchScreen(
                                 .focusRequester(focusRequester),
                         )
                     }
+                    if (searchState.isSearching) {
+                        CircularProgressIndicator(
+                            color = palette.inkMuted,
+                            strokeWidth = 1.6.dp,
+                            modifier = Modifier
+                                .padding(end = 6.dp)
+                                .size(14.dp),
+                        )
+                    }
                     if (searchState.query.isNotEmpty()) {
                         IconButton(
                             onClick = { onQueryChange("") },
-                            modifier = Modifier.size(26.dp),
+                            modifier = Modifier.size(30.dp),
                         ) {
                             Icon(
                                 BookIcons.Close,

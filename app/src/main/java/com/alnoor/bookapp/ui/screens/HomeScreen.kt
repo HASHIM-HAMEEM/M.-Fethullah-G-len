@@ -8,7 +8,15 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import com.alnoor.bookapp.domain.ReadingAnalyticsEngine
+import com.alnoor.bookapp.domain.model.ReadingAnalyticsSummary
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -86,7 +94,10 @@ fun HomeScreen(
     activeBook: BookSummary,
     activeBookParts: List<PartWithChapters>,
     progressByBook: Map<Int, ReadingProgress>,
+    analytics: ReadingAnalyticsSummary,
     onOpenDrawer: () -> Unit,
+    onOpenStats: () -> Unit,
+    onOpenAuthor: () -> Unit,
     onContinueReading: () -> Unit,
     onSelectBook: (bookId: Int, openIndex: Boolean) -> Unit,
     onOpenIndex: () -> Unit,
@@ -156,23 +167,99 @@ fun HomeScreen(
                     .padding(top = 12.dp, bottom = 18.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(palette.surface)
-                        .qafBounceClick(pressedScale = 0.92f) {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onOpenDrawer()
-                        },
-                    contentAlignment = Alignment.Center,
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(
-                        imageVector = BookIcons.QafMenu,
-                        contentDescription = "Menu",
-                        tint = palette.inkPrimary,
-                        modifier = Modifier.size(19.dp),
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(palette.surface)
+                            .qafBounceClick(pressedScale = 0.92f) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onOpenDrawer()
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = BookIcons.QafMenu,
+                            contentDescription = if (strings.isEnglish) "Menu" else "القائمة",
+                            tint = palette.inkPrimary,
+                            modifier = Modifier.size(19.dp),
+                        )
+                    }
+
+                    // Subtle Daily Reading Goal Ring Pill -> opens Reading Insights
+                    Row(
+                        modifier = Modifier
+                            .height(36.dp)
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(palette.surface)
+                            .border(0.75.dp, palette.cardBorder, RoundedCornerShape(18.dp))
+                            .qafBounceClick(pressedScale = 0.94f) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onOpenStats()
+                            }
+                            .padding(horizontal = 11.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    ) {
+                        val ringTrack = palette.cardBorder
+                        val ringArc = palette.inkPrimary
+                        val goalFrac = analytics.dailyGoalProgress.coerceIn(0f, 1f)
+                        Box(
+                            modifier = Modifier.size(17.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Canvas(modifier = Modifier.fillMaxSize()) {
+                                val sw = 2.2.dp.toPx()
+                                val inset = sw / 2f
+                                val sz = Size(size.width - sw, size.height - sw)
+                                drawArc(
+                                    color = ringTrack,
+                                    startAngle = 0f,
+                                    sweepAngle = 360f,
+                                    useCenter = false,
+                                    topLeft = Offset(inset, inset),
+                                    size = sz,
+                                    style = Stroke(width = sw, cap = StrokeCap.Round),
+                                )
+                                if (goalFrac > 0.01f) {
+                                    drawArc(
+                                        color = ringArc,
+                                        startAngle = -90f,
+                                        sweepAngle = 360f * goalFrac,
+                                        useCenter = false,
+                                        topLeft = Offset(inset, inset),
+                                        size = sz,
+                                        style = Stroke(width = sw, cap = StrokeCap.Round),
+                                    )
+                                }
+                            }
+                            if (analytics.goalReachedToday) {
+                                Icon(
+                                    imageVector = BookIcons.Check,
+                                    contentDescription = null,
+                                    tint = palette.inkPrimary,
+                                    modifier = Modifier.size(9.dp),
+                                )
+                            }
+                        }
+                        val todayFmt = ReadingAnalyticsEngine.formatDuration(
+                            analytics.todaySeconds,
+                            strings.isEnglish,
+                        )
+                        val goalFmt = if (strings.isEnglish) "${analytics.dailyGoalMinutes}m" else "${analytics.dailyGoalMinutes} د"
+                        Text(
+                            text = "$todayFmt / $goalFmt",
+                            fontFamily = uiFont,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 11.5.sp,
+                            color = palette.inkPrimary,
+                        )
+                    }
                 }
 
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -183,13 +270,48 @@ fun HomeScreen(
                         fontSize = if (strings.isEnglish) 28.sp else 27.sp,
                         letterSpacing = if (strings.isEnglish) (-0.8).sp else 0.sp,
                         color = palette.inkPrimary,
+                        modifier = Modifier.qafBounceClick(pressedScale = 0.99f) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onOpenAuthor()
+                        },
                     )
-                    Text(
-                        text = if (strings.isEnglish) "Collected Works" else "الأعمال الكاملة",
-                        fontFamily = uiFont,
-                        fontSize = 13.sp,
-                        color = palette.inkMuted,
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = if (strings.isEnglish) "Collected Works" else "الأعمال الكاملة",
+                            fontFamily = uiFont,
+                            fontSize = 13.sp,
+                            color = palette.inkMuted,
+                        )
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .qafBounceClick(pressedScale = 0.94f) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onOpenAuthor()
+                                }
+                                .padding(horizontal = 4.dp, vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(3.dp),
+                        ) {
+                            Text(
+                                text = strings.biographyShort,
+                                fontFamily = uiFont,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 12.5.sp,
+                                color = palette.inkSecondary,
+                            )
+                            Icon(
+                                imageVector = BookIcons.ChevronForward,
+                                contentDescription = strings.aboutAuthor,
+                                tint = palette.inkMuted,
+                                modifier = Modifier.size(13.dp),
+                            )
+                        }
+                    }
                 }
             }
         }

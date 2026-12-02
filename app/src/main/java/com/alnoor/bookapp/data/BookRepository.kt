@@ -1,6 +1,8 @@
 package com.alnoor.bookapp.data
 
 import android.util.LruCache
+import com.alnoor.bookapp.domain.BookStreamBuilder
+import com.alnoor.bookapp.domain.FullBookStream
 import com.alnoor.bookapp.domain.model.BookCategory
 import com.alnoor.bookapp.domain.model.BookSummary
 import com.alnoor.bookapp.domain.model.Bookmark
@@ -42,6 +44,7 @@ class BookRepository(
 ) {
     private val prefetchScope = CoroutineScope(SupervisorJob() + ioDispatcher)
     private val chapterCache = LruCache<Int, List<Paragraph>>(10)
+    private val fullBookCache = LruCache<Int, FullBookStream>(4)
     private val partsCache = ConcurrentHashMap<Int, List<PartWithChapters>>()
 
     @Volatile
@@ -62,6 +65,12 @@ class BookRepository(
     private val _progressByBook = MutableStateFlow<Map<Int, ReadingProgress>>(emptyMap())
     val progressByBook: StateFlow<Map<Int, ReadingProgress>> = _progressByBook.asStateFlow()
 
+    private val _readingSecondsByDate = MutableStateFlow<Map<String, Int>>(emptyMap())
+    val readingSecondsByDate: StateFlow<Map<String, Int>> = _readingSecondsByDate.asStateFlow()
+
+    private val _readingSecondsByBook = MutableStateFlow<Map<Int, Int>>(emptyMap())
+    val readingSecondsByBook: StateFlow<Map<Int, Int>> = _readingSecondsByBook.asStateFlow()
+
     suspend fun warmUp(): LibraryWarmupResult = withContext(ioDispatcher) {
         val meta = cachedMeta ?: bookDb.getLibraryMeta().also { cachedMeta = it }
         val categories = cachedCategories ?: bookDb.getCategories().also { cachedCategories = it }
@@ -71,6 +80,8 @@ class BookRepository(
         _highlights.value = userDb.getAllHighlights()
         val progressMap = userDb.getAllReadingProgress()
         _progressByBook.value = progressMap
+        _readingSecondsByDate.value = userDb.getTotalSecondsByDate()
+        _readingSecondsByBook.value = userDb.getTotalSecondsByBook()
 
         // Pick most recently read available book, or first available book (النور الخالد)
         val mostRecentBookId = progressMap.values
@@ -117,6 +128,59 @@ class BookRepository(
             }
         }
         return ""
+    }
+
+    fun peekFullBookStream(bookId: Int): FullBookStream? = fullBookCache.get(bookId)
+
+    /**
+     * Loads and caches a full continuous book stream (all chapters & paragraphs in order)
+     * and prefetches adjacent books so horizontal book swiping feels instantaneous.
+     */
+    suspend fun getFullBookStream(bookId: Int, prefetchNeighbors: Boolean = true): FullBookStream? {
+        fullBookCache.get(bookId)?.let { cached ->
+            if (prefetchNeighbors) prefetchNeighborBooks(bookId)
+            return cached
+        }
+        val book = findBookById(bookId) ?: return null
+        if (!book.isAvailable) return null
+        val available = cachedBooks.orEmpty().filter { it.isAvailable }.sortedBy { it.sortOrder }
+        val idx = available.indexOfFirst { it.id == bookId }
+        val prevBook = if (idx > 0) available[idx - 1] else null
+        val nextBook = if (idx in 0 until available.lastIndex) available[idx + 1] else null
+
+        val parts = loadPartsForBook(bookId)
+        val paragraphs = withContext(ioDispatcher) {
+            bookDb.getBookParagraphs(bookId)
+        }
+        val stream = BookStreamBuilder.build(
+            book = book,
+            partsWithChapters = parts,
+            allParagraphsOrdered = paragraphs,
+            previousBook = prevBook,
+            nextBook = nextBook,
+        )
+        fullBookCache.put(bookId, stream)
+        if (prefetchNeighbors) prefetchNeighborBooks(bookId)
+        return stream
+    }
+
+    private fun prefetchNeighborBooks(bookId: Int) {
+        val available = cachedBooks.orEmpty().filter { it.isAvailable }.sortedBy { it.sortOrder }
+        val idx = available.indexOfFirst { it.id == bookId }
+        if (idx < 0) return
+        val neighborIds = listOfNotNull(
+            available.getOrNull(idx + 1)?.id,
+            available.getOrNull(idx - 1)?.id,
+        )
+        for (nid in neighborIds) {
+            if (fullBookCache.get(nid) == null) {
+                prefetchScope.launch {
+                    if (fullBookCache.get(nid) == null) {
+                        getFullBookStream(nid, prefetchNeighbors = false)
+                    }
+                }
+            }
+        }
     }
 
     suspend fun getChapterParagraphs(bookId: Int, chapterId: Int): List<Paragraph> {
@@ -206,6 +270,24 @@ class BookRepository(
         _highlights.value = userDb.getAllHighlights()
     }
 
+    suspend fun updateHighlight(
+        existing: Highlight,
+        color: HighlightColor,
+        note: String,
+    ) = withContext(ioDispatcher) {
+        userDb.upsertHighlight(
+            bookId = existing.bookId,
+            bookTitle = existing.bookTitle,
+            paragraphId = existing.paragraphId,
+            chapterId = existing.chapterId,
+            chapterTitle = existing.chapterTitle,
+            excerpt = existing.excerpt,
+            color = color,
+            note = note,
+        )
+        _highlights.value = userDb.getAllHighlights()
+    }
+
     suspend fun saveReadingProgress(
         bookId: Int,
         chapterId: Int,
@@ -223,5 +305,12 @@ class BookRepository(
             markChapterComplete = markComplete,
         )
         _progressByBook.value = userDb.getAllReadingProgress()
+    }
+
+    suspend fun recordReadingSeconds(dateKey: String, bookId: Int, deltaSeconds: Int) = withContext(ioDispatcher) {
+        if (deltaSeconds <= 0) return@withContext
+        userDb.addReadingSeconds(dateKey, bookId, deltaSeconds)
+        _readingSecondsByDate.value = userDb.getTotalSecondsByDate()
+        _readingSecondsByBook.value = userDb.getTotalSecondsByBook()
     }
 }

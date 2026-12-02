@@ -18,7 +18,7 @@ class UserDatabaseHelper(context: Context) :
 
     companion object {
         private const val DB_NAME = "alnoor_user_data.db"
-        private const val DB_VERSION = 2
+        private const val DB_VERSION = 3
     }
 
     override fun onConfigure(db: SQLiteDatabase) {
@@ -78,6 +78,21 @@ class UserDatabaseHelper(context: Context) :
             )
             """.trimIndent()
         )
+        createReadingSessionsTable(db)
+    }
+
+    private fun createReadingSessionsTable(db: SQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS daily_reading_sessions (
+                date_key TEXT NOT NULL,
+                book_id INTEGER NOT NULL,
+                seconds_read INTEGER NOT NULL DEFAULT 0,
+                updated_at INTEGER NOT NULL,
+                PRIMARY KEY (date_key, book_id)
+            )
+            """.trimIndent()
+        )
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -113,6 +128,9 @@ class UserDatabaseHelper(context: Context) :
             } catch (_: Exception) {
                 // Ignore if legacy table doesn't exist
             }
+        }
+        if (oldVersion < 3) {
+            createReadingSessionsTable(db)
         }
     }
 
@@ -285,5 +303,73 @@ class UserDatabaseHelper(context: Context) :
             }
             db.insertWithOnConflict("completed_chapters", null, completeValues, SQLiteDatabase.CONFLICT_IGNORE)
         }
+    }
+
+    /**
+     * API-24-safe atomic increment of daily reading time per (date_key, book_id).
+     */
+    fun addReadingSeconds(dateKey: String, bookId: Int, deltaSeconds: Int) {
+        if (deltaSeconds <= 0) return
+        val now = System.currentTimeMillis()
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            var existing = -1
+            db.rawQuery(
+                "SELECT seconds_read FROM daily_reading_sessions WHERE date_key = ? AND book_id = ?",
+                arrayOf(dateKey, bookId.toString()),
+            ).use { c ->
+                if (c.moveToFirst()) existing = c.getInt(0)
+            }
+            if (existing >= 0) {
+                val values = ContentValues().apply {
+                    put("seconds_read", existing + deltaSeconds)
+                    put("updated_at", now)
+                }
+                db.update(
+                    "daily_reading_sessions",
+                    values,
+                    "date_key = ? AND book_id = ?",
+                    arrayOf(dateKey, bookId.toString()),
+                )
+            } else {
+                val values = ContentValues().apply {
+                    put("date_key", dateKey)
+                    put("book_id", bookId)
+                    put("seconds_read", deltaSeconds)
+                    put("updated_at", now)
+                }
+                db.insert("daily_reading_sessions", null, values)
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    fun getTotalSecondsByDate(): Map<String, Int> {
+        val map = mutableMapOf<String, Int>()
+        readableDatabase.rawQuery(
+            "SELECT date_key, SUM(seconds_read) FROM daily_reading_sessions GROUP BY date_key",
+            null,
+        ).use { c ->
+            while (c.moveToNext()) {
+                map[c.getString(0)] = c.getInt(1)
+            }
+        }
+        return map
+    }
+
+    fun getTotalSecondsByBook(): Map<Int, Int> {
+        val map = mutableMapOf<Int, Int>()
+        readableDatabase.rawQuery(
+            "SELECT book_id, SUM(seconds_read) FROM daily_reading_sessions GROUP BY book_id",
+            null,
+        ).use { c ->
+            while (c.moveToNext()) {
+                map[c.getInt(0)] = c.getInt(1)
+            }
+        }
+        return map
     }
 }

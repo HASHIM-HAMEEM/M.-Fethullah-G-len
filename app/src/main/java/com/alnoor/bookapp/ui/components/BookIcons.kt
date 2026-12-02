@@ -336,7 +336,7 @@ object BookIcons {
         }
     }
 
-    // Minimal monochrome sliders/settings icon matching Qaf's 1.65dp thin-stroke language
+    // Precision geometric 8-tooth Settings Gear icon (1.65dp monochrome thin-stroke)
     val Settings: ImageVector by lazy {
         strokeIcon("Settings") {
             path(
@@ -345,24 +345,75 @@ object BookIcons {
                 strokeLineCap = StrokeCap.Round,
                 strokeLineJoin = StrokeJoin.Round,
             ) {
-                // Top rail + knob
-                moveTo(4f, 7f); lineTo(13f, 7f)
-                moveTo(17f, 7f); lineTo(20f, 7f)
-                moveTo(15f, 5f)
-                arcTo(2f, 2f, 0f, true, true, 14.99f, 5f)
+                // Centered hub circle (r = 3.1, center 12, 12)
+                moveTo(12f, 8.9f)
+                arcTo(3.1f, 3.1f, 0f, true, true, 11.99f, 8.9f)
                 close()
-                // Middle rail + knob
-                moveTo(4f, 12f); lineTo(7f, 12f)
-                moveTo(11f, 12f); lineTo(20f, 12f)
-                moveTo(9f, 10f)
-                arcTo(2f, 2f, 0f, true, true, 8.99f, 10f)
+                // Clean symmetrical 6-lobe precision gear silhouette
+                moveTo(19.4f, 15f)
+                arcTo(1.65f, 1.65f, 0f, false, false, 19.73f, 16.82f)
+                lineTo(19.79f, 16.88f)
+                arcTo(2f, 2f, 0f, false, true, 16.96f, 19.71f)
+                lineTo(16.9f, 19.65f)
+                arcTo(1.65f, 1.65f, 0f, false, false, 15.08f, 19.32f)
+                arcTo(1.65f, 1.65f, 0f, false, false, 14.08f, 20.83f)
+                verticalLineTo(21f)
+                arcTo(2f, 2f, 0f, false, true, 10.08f, 21f)
+                verticalLineTo(20.91f)
+                arcTo(1.65f, 1.65f, 0f, false, false, 9f, 19.4f)
+                arcTo(1.65f, 1.65f, 0f, false, false, 7.18f, 19.73f)
+                lineTo(7.12f, 19.79f)
+                arcTo(2f, 2f, 0f, false, true, 4.29f, 16.96f)
+                lineTo(4.35f, 16.9f)
+                arcTo(1.65f, 1.65f, 0f, false, false, 4.68f, 15.08f)
+                arcTo(1.65f, 1.65f, 0f, false, false, 3.17f, 14.08f)
+                horizontalLineTo(3f)
+                arcTo(2f, 2f, 0f, false, true, 3f, 10.08f)
+                horizontalLineTo(3.09f)
+                arcTo(1.65f, 1.65f, 0f, false, false, 4.6f, 9f)
+                arcTo(1.65f, 1.65f, 0f, false, false, 4.27f, 7.18f)
+                lineTo(4.21f, 7.12f)
+                arcTo(2f, 2f, 0f, false, true, 7.04f, 4.29f)
+                lineTo(7.1f, 4.35f)
+                arcTo(1.65f, 1.65f, 0f, false, false, 8.92f, 4.68f)
+                horizontalLineTo(9f)
+                arcTo(1.65f, 1.65f, 0f, false, false, 10f, 3.17f)
+                verticalLineTo(3f)
+                arcTo(2f, 2f, 0f, false, true, 14f, 3f)
+                verticalLineTo(3.09f)
+                arcTo(1.65f, 1.65f, 0f, false, false, 15f, 4.6f)
+                arcTo(1.65f, 1.65f, 0f, false, false, 16.82f, 4.27f)
+                lineTo(16.88f, 4.21f)
+                arcTo(2f, 2f, 0f, false, true, 19.71f, 7.04f)
+                lineTo(19.65f, 7.1f)
+                arcTo(1.65f, 1.65f, 0f, false, false, 19.32f, 8.92f)
+                verticalLineTo(9f)
+                arcTo(1.65f, 1.65f, 0f, false, false, 20.83f, 10f)
+                horizontalLineTo(21f)
+                arcTo(2f, 2f, 0f, false, true, 21f, 14f)
+                horizontalLineTo(20.91f)
+                arcTo(1.65f, 1.65f, 0f, false, false, 19.4f, 15f)
                 close()
-                // Bottom rail + knob
-                moveTo(4f, 17f); lineTo(14f, 17f)
-                moveTo(18f, 17f); lineTo(20f, 17f)
-                moveTo(16f, 15f)
-                arcTo(2f, 2f, 0f, true, true, 15.99f, 15f)
+            }
+        }
+    }
+
+    val EditPencil: ImageVector by lazy {
+        strokeIcon("EditPencil") {
+            path(
+                stroke = strokeColor,
+                strokeLineWidth = 1.65f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(15.5f, 4.5f)
+                lineTo(19.5f, 8.5f)
+                lineTo(8.5f, 19.5f)
+                horizontalLineTo(4.5f)
+                verticalLineTo(15.5f)
                 close()
+                moveTo(13.2f, 6.8f)
+                lineTo(17.2f, 10.8f)
             }
         }
     }
@@ -440,6 +491,139 @@ object BookIcons {
                 verticalLineTo(18f)
                 horizontalLineTo(13f)
                 close()
+            }
+        }
+    }
+
+    val Headphones: ImageVector by lazy {
+        strokeIcon("Headphones") {
+            path(
+                stroke = strokeColor,
+                strokeLineWidth = 1.65f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(4.5f, 14f)
+                verticalLineTo(12f)
+                arcTo(7.5f, 7.5f, 0f, false, true, 19.5f, 12f)
+                verticalLineTo(14f)
+                moveTo(4.5f, 13.5f)
+                horizontalLineTo(6.8f)
+                curveTo(7.5f, 13.5f, 8f, 14f, 8f, 14.7f)
+                verticalLineTo(18.3f)
+                curveTo(8f, 19f, 7.5f, 19.5f, 6.8f, 19.5f)
+                horizontalLineTo(6f)
+                curveTo(5.2f, 19.5f, 4.5f, 18.8f, 4.5f, 18f)
+                close()
+                moveTo(19.5f, 13.5f)
+                horizontalLineTo(17.2f)
+                curveTo(16.5f, 13.5f, 16f, 14f, 16f, 14.7f)
+                verticalLineTo(18.3f)
+                curveTo(16f, 19f, 16.5f, 19.5f, 17.2f, 19.5f)
+                horizontalLineTo(18f)
+                curveTo(18.8f, 19.5f, 19.5f, 18.8f, 19.5f, 18f)
+                close()
+            }
+        }
+    }
+
+    val PlayFilled: ImageVector by lazy {
+        strokeIcon("PlayFilled") {
+            path(fill = strokeColor, pathFillType = PathFillType.NonZero) {
+                moveTo(7.5f, 5.2f)
+                lineTo(18.8f, 12f)
+                lineTo(7.5f, 18.8f)
+                close()
+            }
+        }
+    }
+
+    val PauseFilled: ImageVector by lazy {
+        strokeIcon("PauseFilled") {
+            path(fill = strokeColor, pathFillType = PathFillType.NonZero) {
+                moveTo(6.8f, 5.2f); horizontalLineTo(10.2f); verticalLineTo(18.8f); horizontalLineTo(6.8f); close()
+                moveTo(13.8f, 5.2f); horizontalLineTo(17.2f); verticalLineTo(18.8f); horizontalLineTo(13.8f); close()
+            }
+        }
+    }
+
+    val BarChart: ImageVector by lazy {
+        strokeIcon("BarChart") {
+            path(
+                stroke = strokeColor,
+                strokeLineWidth = 1.75f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(6f, 19f); lineTo(6f, 13f)
+                moveTo(12f, 19f); lineTo(12f, 6f)
+                moveTo(18f, 19f); lineTo(18f, 10f)
+            }
+        }
+    }
+
+    val Flame: ImageVector by lazy {
+        strokeIcon("Flame") {
+            path(
+                stroke = strokeColor,
+                strokeLineWidth = 1.65f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(12.2f, 3.5f)
+                curveTo(12.2f, 7.2f, 17.5f, 9.2f, 17.5f, 14.2f)
+                arcTo(5.5f, 5.5f, 0f, false, true, 6.5f, 14.2f)
+                curveTo(6.5f, 11.4f, 8.2f, 9.4f, 9.4f, 8f)
+                curveTo(9.4f, 10f, 10.6f, 10.8f, 11.2f, 10.8f)
+                curveTo(10.6f, 8.4f, 11.2f, 5.8f, 12.2f, 3.5f)
+                close()
+            }
+        }
+    }
+
+    val ChevronUp: ImageVector by lazy {
+        strokeIcon("ChevronUp") {
+            path(
+                stroke = strokeColor,
+                strokeLineWidth = 1.75f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(6.5f, 14.5f); lineTo(12f, 9f); lineTo(17.5f, 14.5f)
+            }
+        }
+    }
+
+    val ChevronDown: ImageVector by lazy {
+        strokeIcon("ChevronDown") {
+            path(
+                stroke = strokeColor,
+                strokeLineWidth = 1.75f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(6.5f, 9.5f); lineTo(12f, 15f); lineTo(17.5f, 9.5f)
+            }
+        }
+    }
+
+    // Minimalist literary feather quill icon for Author Biography frontispiece
+    val FeatherQuill: ImageVector by lazy {
+        strokeIcon("FeatherQuill") {
+            path(
+                stroke = strokeColor,
+                strokeLineWidth = 1.55f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(20.2f, 3.8f)
+                curveTo(15.5f, 3.8f, 10.6f, 6.2f, 7.6f, 10.4f)
+                lineTo(5f, 19f)
+                lineTo(13.6f, 16.4f)
+                curveTo(17.8f, 13.4f, 20.2f, 8.5f, 20.2f, 3.8f)
+                close()
+                moveTo(15f, 9f); lineTo(5f, 19f)
+                moveTo(16.5f, 13.5f); lineTo(11f, 13.5f)
             }
         }
     }

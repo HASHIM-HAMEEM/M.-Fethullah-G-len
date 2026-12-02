@@ -27,6 +27,8 @@ class ReaderSettingsStore(context: Context) {
         fontStyle = ReaderFontStyle.fromKey(prefs.getString(KEY_FONT_STYLE, ReaderFontStyle.NASKH.key).orEmpty()),
         textAlign = ReaderTextAlign.fromKey(prefs.getString(KEY_TEXT_ALIGN, ReaderTextAlign.START.key).orEmpty()),
         keepScreenOn = prefs.getBoolean(KEY_KEEP_SCREEN_ON, true),
+        dailyGoalMinutes = prefs.getInt(KEY_DAILY_GOAL_MIN, 15).coerceIn(5, 180),
+        audioSpeed = prefs.getFloat(KEY_AUDIO_SPEED, 1.0f).coerceIn(0.75f, 1.5f),
     )
 
     fun update(transform: (ReaderSettings) -> ReaderSettings) {
@@ -41,6 +43,8 @@ class ReaderSettingsStore(context: Context) {
             .putString(KEY_FONT_STYLE, next.fontStyle.key)
             .putString(KEY_TEXT_ALIGN, next.textAlign.key)
             .putBoolean(KEY_KEEP_SCREEN_ON, next.keepScreenOn)
+            .putInt(KEY_DAILY_GOAL_MIN, next.dailyGoalMinutes)
+            .putFloat(KEY_AUDIO_SPEED, next.audioSpeed)
             .apply()
     }
 
@@ -53,5 +57,7 @@ class ReaderSettingsStore(context: Context) {
         private const val KEY_FONT_STYLE = "font_style"
         private const val KEY_TEXT_ALIGN = "text_align"
         private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
+        private const val KEY_DAILY_GOAL_MIN = "daily_goal_minutes"
+        private const val KEY_AUDIO_SPEED = "audio_speed"
     }
 }

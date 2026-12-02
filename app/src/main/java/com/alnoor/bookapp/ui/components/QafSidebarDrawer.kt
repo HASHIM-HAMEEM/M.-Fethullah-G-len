@@ -76,12 +76,12 @@ fun QafSidebarDrawerContent(
     books: List<BookSummary>,
     activeBook: BookSummary,
     progressByBook: Map<Int, ReadingProgress>,
-    currentTheme: ReaderTheme,
     savedCount: Int,
     onClose: () -> Unit,
     onSelectBook: (bookId: Int, openIndex: Boolean) -> Unit,
     onOpenSaved: () -> Unit,
-    onOpenSearch: () -> Unit,
+    onOpenStats: () -> Unit,
+    onOpenAuthor: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
     val palette = LocalEditorialPalette.current
@@ -128,12 +128,30 @@ fun QafSidebarDrawerContent(
                     letterSpacing = if (strings.isEnglish) (-0.5).sp else 0.sp,
                     color = palette.inkPrimary,
                 )
-                Text(
-                    text = strings.authorDisplay,
-                    fontFamily = uiFont,
-                    fontSize = 12.sp,
-                    color = palette.inkMuted,
-                )
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .qafBounceClick(pressedScale = 0.95f) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onOpenAuthor()
+                        }
+                        .padding(vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = strings.authorDisplay,
+                        fontFamily = uiFont,
+                        fontSize = 12.sp,
+                        color = palette.inkSecondary,
+                    )
+                    Icon(
+                        imageVector = BookIcons.ChevronForward,
+                        contentDescription = strings.aboutAuthor,
+                        tint = palette.inkMuted,
+                        modifier = Modifier.size(12.dp),
+                    )
+                }
             }
             Box(
                 modifier = Modifier
@@ -434,91 +452,114 @@ fun QafSidebarDrawerContent(
             }
         }
 
-        // 3. Minimal Compact Icon Dock Footer (zero bulky rows!)
+        // 3. Balanced Edge-to-Edge Compact Action Footer (zero wasted space, no language/theme pill!)
         HorizontalDivider(
-            modifier = Modifier.padding(horizontal = 24.dp),
+            modifier = Modifier.padding(horizontal = 20.dp),
             color = palette.divider,
             thickness = 0.8.dp,
         )
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(64.dp)
-                .padding(horizontal = 24.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Subtle clickable Language · Theme status pill -> opens Settings
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(palette.surface)
-                    .qafBounceClick(pressedScale = 0.94f) {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onOpenSettings()
-                    }
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-            ) {
-                Text(
-                    text = "${if (strings.isEnglish) "EN" else "عربي"} · ${strings.themeLabel(currentTheme)}",
-                    fontFamily = uiFont,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 11.sp,
-                    color = palette.inkSecondary,
-                )
-            }
+            SidebarFooterPill(
+                modifier = Modifier.weight(1f),
+                icon = if (savedCount > 0) BookIcons.BookmarkFilled else BookIcons.BookmarkOutline,
+                label = strings.saved,
+                contentDescription = strings.saved,
+                showDot = savedCount > 0,
+                filled = false,
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onOpenSaved()
+                },
+            )
 
-            // Three small, crisp circular icon actions
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box {
-                    QafCircleButton(
-                        icon = if (savedCount > 0) BookIcons.BookmarkFilled else BookIcons.BookmarkOutline,
-                        contentDescription = strings.saved,
-                        size = 36.dp,
-                        iconSize = 16.dp,
-                        onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onOpenSaved()
-                        },
+            SidebarFooterPill(
+                modifier = Modifier.weight(1f),
+                icon = BookIcons.BarChart,
+                label = if (strings.isEnglish) "Insights" else "الإحصائيات",
+                contentDescription = strings.readingInsights,
+                showDot = false,
+                filled = false,
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onOpenStats()
+                },
+            )
+
+            SidebarFooterPill(
+                modifier = Modifier.weight(1f),
+                icon = BookIcons.Settings,
+                label = strings.settings,
+                contentDescription = strings.settings,
+                showDot = false,
+                filled = true,
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onOpenSettings()
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun SidebarFooterPill(
+    modifier: Modifier,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    contentDescription: String,
+    showDot: Boolean,
+    filled: Boolean,
+    onClick: () -> Unit,
+) {
+    val palette = LocalEditorialPalette.current
+    val uiFont = LocalUiFontFamily.current
+    val tint = if (filled) palette.ctaContent else palette.inkPrimary
+
+    Box(
+        modifier = modifier
+            .height(54.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(if (filled) palette.ctaContainer else palette.surface)
+            .qafBounceClick(pressedScale = 0.94f, onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 7.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Box {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = contentDescription,
+                    tint = tint,
+                    modifier = Modifier.size(18.dp),
+                )
+                if (showDot) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(palette.inkPrimary),
                     )
-                    if (savedCount > 0) {
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .size(8.dp)
-                                .clip(CircleShape)
-                                .background(palette.inkPrimary)
-                                .border(1.5.dp, palette.surfaceElevated, CircleShape),
-                        )
-                    }
                 }
-
-                QafCircleButton(
-                    icon = BookIcons.Search,
-                    contentDescription = strings.searchPlaceholder,
-                    size = 36.dp,
-                    iconSize = 16.dp,
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onOpenSearch()
-                    },
-                )
-
-                QafCircleButton(
-                    icon = BookIcons.Settings,
-                    contentDescription = strings.settings,
-                    size = 36.dp,
-                    iconSize = 16.dp,
-                    filledDark = true,
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onOpenSettings()
-                    },
-                )
             }
+            Text(
+                text = label,
+                fontFamily = uiFont,
+                fontWeight = if (filled) FontWeight.SemiBold else FontWeight.Medium,
+                fontSize = 10.5.sp,
+                color = tint,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
