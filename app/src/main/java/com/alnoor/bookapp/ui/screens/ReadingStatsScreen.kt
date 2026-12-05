@@ -5,7 +5,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,11 +19,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,12 +35,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -52,13 +53,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alnoor.bookapp.domain.ReadingAnalyticsEngine
 import com.alnoor.bookapp.domain.model.BookSummary
+import com.alnoor.bookapp.domain.model.CloudEdition
+import com.alnoor.bookapp.domain.model.CloudReadingProgress
 import com.alnoor.bookapp.domain.model.DailyReadingStat
 import com.alnoor.bookapp.domain.model.ReadingAnalyticsSummary
 import com.alnoor.bookapp.domain.model.ReadingProgress
+import com.alnoor.bookapp.domain.model.cloudEditionIdFromStatsBookId
+import com.alnoor.bookapp.domain.model.isRtlLanguageCode
 import com.alnoor.bookapp.ui.components.BookIcons
+import com.alnoor.bookapp.ui.components.CloudEditionCoverThumbnail
 import com.alnoor.bookapp.ui.components.QafBookCoverThumbnail
 import com.alnoor.bookapp.ui.components.QafCircleButton
+import com.alnoor.bookapp.ui.components.QafHaptics
 import com.alnoor.bookapp.ui.components.qafBounceClick
+import com.alnoor.bookapp.ui.theme.EditorialSerifFontFamily
+import com.alnoor.bookapp.ui.theme.LocalAdaptiveLayout
 import com.alnoor.bookapp.ui.theme.LocalEditorialPalette
 import com.alnoor.bookapp.ui.theme.LocalUiFontFamily
 import com.alnoor.bookapp.ui.theme.LocalUiStrings
@@ -79,18 +88,29 @@ fun ReadingStatsScreen(
     analytics: ReadingAnalyticsSummary,
     books: List<BookSummary>,
     progressByBook: Map<Int, ReadingProgress>,
+    cloudEditions: List<CloudEdition>,
+    cloudProgressByEdition: Map<Long, CloudReadingProgress>,
     onBack: () -> Unit,
     onSetDailyGoalMinutes: (Int) -> Unit,
     onOpenBook: (bookId: Int) -> Unit,
+    onOpenCloudEdition: (editionId: Long) -> Unit,
 ) {
     val palette = LocalEditorialPalette.current
+    val adaptive = LocalAdaptiveLayout.current
     val strings = LocalUiStrings.current
     val uiFont = LocalUiFontFamily.current
-    val haptic = LocalHapticFeedback.current
+    val context = LocalContext.current
+    val view = LocalView.current
 
     val bookById = remember(books) { books.associateBy { it.id } }
-    val totalCompletedChapters = remember(progressByBook) {
-        progressByBook.values.sumOf { it.completedChapterIds.size }
+    val cloudEditionById = remember(cloudEditions) { cloudEditions.associateBy { it.editionId } }
+    val totalCompletedChapters = remember(progressByBook, cloudProgressByEdition) {
+        progressByBook.values.sumOf { it.completedChapterIds.size } +
+            cloudProgressByEdition.values.sumOf { it.completedSectionIds.size }
+    }
+    val trackedBooksCount = remember(progressByBook, cloudProgressByEdition, analytics.topBooksByTime) {
+        val fromProgress = cloudProgressByEdition.size + progressByBook.size
+        maxOf(fromProgress, analytics.topBooksByTime.size)
     }
     val maxBookSeconds = remember(analytics.topBooksByTime) {
         analytics.topBooksByTime.maxOfOrNull { it.totalSeconds }?.coerceAtLeast(1) ?: 1
@@ -102,44 +122,53 @@ fun ReadingStatsScreen(
         label = "goal_ring_sweep",
     )
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(palette.background)
+            .background(palette.background),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+    Column(
+        modifier = Modifier
+            .widthIn(max = adaptive.maxFeedWidth)
+            .fillMaxSize()
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
-        // 1. Minimal Top Bar
+        // 1. Harmonized Editorial Top Bar
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(56.dp)
-                .padding(horizontal = 20.dp),
+                .height(54.dp)
+                .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             QafCircleButton(
                 icon = BookIcons.BackArrow,
-                contentDescription = "Back",
-                size = 36.dp,
-                iconSize = 17.dp,
+                contentDescription = if (strings.isEnglish) "Back" else "رجوع",
+                size = 40.dp,
+                iconSize = 19.dp,
                 onClick = onBack,
             )
 
             Text(
                 text = strings.readingInsights,
-                fontFamily = uiFont,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 16.sp,
+                fontFamily = if (strings.isEnglish) EditorialSerifFontFamily else uiFont,
+                fontWeight = FontWeight.Bold,
+                fontSize = 20.sp,
                 color = palette.inkPrimary,
             )
-
-            Spacer(Modifier.size(36.dp))
         }
 
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+        ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 36.dp),
+            contentPadding = PaddingValues(top = 6.dp, bottom = 36.dp),
         ) {
             // 2. Hero Animated Daily Goal Ring
             item(key = "stats_goal_ring") {
@@ -155,7 +184,7 @@ fun ReadingStatsScreen(
                         contentAlignment = Alignment.Center,
                     ) {
                         val trackColor = palette.surface
-                        val arcColor = palette.inkPrimary
+                        val arcColor = if (analytics.goalReachedToday) palette.audioAccent else palette.accent
                         Canvas(modifier = Modifier.fillMaxSize()) {
                             val strokeW = 11.dp.toPx()
                             val inset = strokeW / 2f + 2.dp.toPx()
@@ -266,10 +295,10 @@ fun ReadingStatsScreen(
                                     modifier = Modifier
                                         .weight(1f)
                                         .height(38.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(if (selected) palette.ctaContainer else palette.surface)
+                                        .clip(CircleShape)
+                                        .background(if (selected) palette.ctaContainer else palette.accentSoft)
                                         .qafBounceClick(pressedScale = 0.94f) {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            QafHaptics.tick(context, view)
                                             onSetDailyGoalMinutes(presetMin)
                                         },
                                     contentAlignment = Alignment.Center,
@@ -279,7 +308,7 @@ fun ReadingStatsScreen(
                                         fontFamily = uiFont,
                                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                                         fontSize = 12.sp,
-                                        color = if (selected) palette.ctaContent else palette.inkPrimary,
+                                        color = if (selected) palette.ctaContent else palette.accent,
                                     )
                                 }
                             }
@@ -312,12 +341,12 @@ fun ReadingStatsScreen(
                         }
                     }
                     val booksSub = if (strings.isEnglish) {
-                        if (progressByBook.size == 1) "1 book" else "${progressByBook.size} books"
+                        if (trackedBooksCount == 1) "1 book" else "$trackedBooksCount books"
                     } else {
-                        when (progressByBook.size) {
+                        when (trackedBooksCount) {
                             1 -> "كتاب واحد"
                             2 -> "كتابان"
-                            else -> "${progressByBook.size} كتب"
+                            else -> "$trackedBooksCount كتب"
                         }
                     }
                     MetricTile(
@@ -338,15 +367,14 @@ fun ReadingStatsScreen(
                 }
             }
 
-            // 4. 7-Day Editorial Bar Chart
+            // 4. Borderless Tonal 7-Day Editorial Bar Chart
             item(key = "stats_7day_chart") {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 24.dp, vertical = 14.dp)
-                        .clip(RoundedCornerShape(18.dp))
+                        .clip(RoundedCornerShape(22.dp))
                         .background(palette.surfaceSubtle)
-                        .border(0.85.dp, palette.cardBorder, RoundedCornerShape(18.dp))
                         .padding(18.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
@@ -380,13 +408,8 @@ fun ReadingStatsScreen(
                 }
             }
 
-            // 5. Time Spent by Book
+            // 5. Time Spent by Book (Cloud Editions + Legacy Local Books)
             item(key = "stats_books_header") {
-                HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-                    color = palette.divider,
-                    thickness = 0.8.dp,
-                )
                 Text(
                     text = strings.timeByBookLabel,
                     fontFamily = uiFont,
@@ -394,7 +417,7 @@ fun ReadingStatsScreen(
                     fontSize = 11.sp,
                     letterSpacing = if (strings.isEnglish) 0.8.sp else 0.sp,
                     color = palette.inkMuted,
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 10.dp),
+                    modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 8.dp),
                 )
             }
 
@@ -416,21 +439,58 @@ fun ReadingStatsScreen(
                     items = analytics.topBooksByTime,
                     key = { "stat_book_${it.bookId}" },
                 ) { entry ->
-                    val book = bookById[entry.bookId] ?: return@items
+                    val namespacedEditionId = cloudEditionIdFromStatsBookId(entry.bookId)
+                    val cloudEdition = namespacedEditionId?.let { cloudEditionById[it] }
+                        ?: if (namespacedEditionId == null && bookById[entry.bookId] == null) {
+                            cloudEditionById[entry.bookId.toLong()]
+                        } else null
+                    val cloudFallbackProgress = (namespacedEditionId ?: entry.bookId.toLong())
+                        .let { cloudProgressByEdition[it] }
+                    val localBook = if (namespacedEditionId == null) bookById[entry.bookId] else null
+
+                    if (cloudEdition == null && cloudFallbackProgress == null && localBook == null) {
+                        return@items
+                    }
+
                     val frac = (entry.totalSeconds.toFloat() / maxBookSeconds.toFloat()).coerceIn(0.06f, 1f)
+                    val isRtlTitle = when {
+                        cloudEdition != null -> isRtlLanguageCode(cloudEdition.language)
+                        cloudFallbackProgress != null -> isRtlLanguageCode(cloudFallbackProgress.editionLanguage)
+                        else -> !strings.isEnglish
+                    }
+                    val displayTitle = when {
+                        cloudEdition != null -> cloudEdition.title
+                        cloudFallbackProgress != null -> cloudFallbackProgress.editionTitle
+                        localBook != null -> if (strings.isEnglish) localBook.titleEn else localBook.titleAr
+                        else -> ""
+                    }
+
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .qafBounceClick(pressedScale = 0.99f) { onOpenBook(book.id) }
+                            .qafBounceClick(pressedScale = 0.99f) {
+                                when {
+                                    cloudEdition != null -> onOpenCloudEdition(cloudEdition.editionId)
+                                    cloudFallbackProgress != null -> onOpenCloudEdition(cloudFallbackProgress.editionId)
+                                    localBook != null -> onOpenBook(localBook.id)
+                                }
+                            }
                             .padding(horizontal = 24.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
-                        QafBookCoverThumbnail(
-                            book = book,
-                            compact = true,
-                            modifier = Modifier.width(36.dp),
-                        )
+                        when {
+                            cloudEdition != null -> CloudEditionCoverThumbnail(
+                                edition = cloudEdition,
+                                compact = true,
+                                modifier = Modifier.width(36.dp),
+                            )
+                            localBook != null -> QafBookCoverThumbnail(
+                                book = localBook,
+                                compact = true,
+                                modifier = Modifier.width(36.dp),
+                            )
+                        }
                         Column(
                             modifier = Modifier.weight(1f),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -441,13 +501,13 @@ fun ReadingStatsScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
-                                    text = if (strings.isEnglish) book.titleEn else book.titleAr,
+                                    text = displayTitle,
                                     style = TextStyle(
-                                        fontFamily = if (strings.isEnglish) uiFont else UiArabicFontFamily,
+                                        fontFamily = if (isRtlTitle) UiArabicFontFamily else uiFont,
                                         fontWeight = FontWeight.Medium,
                                         fontSize = 13.5.sp,
                                         color = palette.inkPrimary,
-                                        textDirection = if (strings.isEnglish) TextDirection.Ltr else TextDirection.Rtl,
+                                        textDirection = if (isRtlTitle) TextDirection.Rtl else TextDirection.Ltr,
                                     ),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
@@ -470,14 +530,14 @@ fun ReadingStatsScreen(
                                     .fillMaxWidth()
                                     .height(3.5.dp)
                                     .clip(CircleShape)
-                                    .background(palette.surface),
+                                    .background(palette.surfaceSubtle),
                             ) {
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth(frac)
                                         .height(3.5.dp)
                                         .clip(CircleShape)
-                                        .background(palette.inkPrimary),
+                                        .background(palette.accent),
                                 )
                             }
                         }
@@ -485,6 +545,19 @@ fun ReadingStatsScreen(
                 }
             }
         }
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .height(14.dp)
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(palette.background, Color.Transparent),
+                    )
+                ),
+        )
+        }
+    }
     }
 }
 
@@ -499,8 +572,8 @@ private fun MetricTile(
     val uiFont = LocalUiFontFamily.current
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(palette.surface)
+            .clip(RoundedCornerShape(18.dp))
+            .background(palette.surfaceSubtle)
             .padding(horizontal = 12.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -550,10 +623,10 @@ private fun WeeklyReadingBarChart(
                 .fillMaxWidth()
                 .height(116.dp),
         ) {
-            val barFill = palette.inkPrimary
-            val barMuted = palette.inkSecondary.copy(alpha = 0.45f)
+            val barFill = palette.accent
+            val barMuted = palette.accent.copy(alpha = 0.42f)
             val trackColor = palette.surface
-            val dashColor = palette.inkMuted.copy(alpha = 0.55f)
+            val dashColor = palette.audioAccent.copy(alpha = 0.65f)
 
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val goalY = size.height * (1f - goalRatio)
@@ -586,7 +659,7 @@ private fun WeeklyReadingBarChart(
                         val barH = size.height * frac
                         val metGoal = stat.totalSeconds >= goalSeconds
                         drawRoundRect(
-                            color = if (metGoal) barFill else barMuted,
+                            color = if (metGoal) palette.audioAccent else barFill,
                             topLeft = Offset(left, size.height - barH),
                             size = Size(barW, barH),
                             cornerRadius = radius,
@@ -604,7 +677,7 @@ private fun WeeklyReadingBarChart(
                     fontFamily = uiFont,
                     fontWeight = if (isToday) FontWeight.SemiBold else FontWeight.Normal,
                     fontSize = 10.5.sp,
-                    color = if (isToday) palette.inkPrimary else palette.inkMuted,
+                    color = if (isToday) palette.accent else palette.inkMuted,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f),
                 )

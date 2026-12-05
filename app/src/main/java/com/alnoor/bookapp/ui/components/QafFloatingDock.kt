@@ -34,25 +34,28 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alnoor.bookapp.ui.AppDestination
+import com.alnoor.bookapp.ui.theme.LocalAdaptiveLayout
 import com.alnoor.bookapp.ui.theme.LocalEditorialPalette
 import com.alnoor.bookapp.ui.theme.LocalUiFontFamily
 import com.alnoor.bookapp.ui.theme.LocalUiStrings
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -64,11 +67,11 @@ private val DOCK_TABS = listOf(
 )
 
 /**
- * Persistent floating monochrome pill dock with iOS/flagship "Hold-Vibrate-and-Scrub" physics:
- * - Quick tap on any tab: crisp haptic click + spring slide
- * - Press & hold (~120ms) OR drag horizontally: vibrates (LongPress haptic), expands/lifts the
- *   active highlight capsule smoothly, and tracks your finger 1:1 at 120Hz across Library | Saved | Search
- *   with haptic detents at each tab boundary and magnetic spring settle on release.
+ * Persistent floating pill dock with single-source-of-truth 120Hz "Hold-Vibrate-and-Scrub" physics:
+ * - Guaranteed hardware haptic feedback on EVERY tap, EVERY hold engage, and EVERY tab boundary crossing.
+ * - Single `Animatable` (`pillProgress`) driven via a conflated channel while scrubbing — zero dual-state
+ *   desync so `Library`, `Saved`, and `Search` ALWAYS highlight cleanly whether tapped, swiped, or opened externally.
+ * - Pure GPU draw-phase `graphicsLayer {}` animation (zero Compose recompositions per animation frame).
  */
 @Composable
 fun QafFloatingPillDock(
@@ -78,9 +81,11 @@ fun QafFloatingPillDock(
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalEditorialPalette.current
+    val adaptive = LocalAdaptiveLayout.current
     val strings = LocalUiStrings.current
     val uiFont = LocalUiFontFamily.current
-    val haptic = LocalHapticFeedback.current
+    val context = LocalContext.current
+    val view = LocalView.current
     val density = LocalDensity.current
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val scope = rememberCoroutineScope()
@@ -93,62 +98,81 @@ fun QafFloatingPillDock(
     var dockWidthPx by remember { mutableFloatStateOf(1f) }
     var isScrubbing by remember { mutableStateOf(false) }
 
-    // Continuous normalized pill position in [0f .. (tabCount - 1)] for silky 120Hz finger tracking
+    // Single source of truth for capsule horizontal slot [0f .. 2f]
     val pillProgress = remember { Animatable(activeIndex.toFloat()) }
+    val scrubChannel = remember { Channel<Float>(Channel.CONFLATED) }
 
-    // Keep pill synced with external navigation changes when not actively scrubbing
+    // Single dedicated collector for 120Hz finger tracking — zero coroutine launch per move event!
+    LaunchedEffect(Unit) {
+        for (targetSlot in scrubChannel) {
+            pillProgress.snapTo(targetSlot)
+        }
+    }
+
+    // Always keep highlight capsule synced to `activeIndex` whenever not actively scrubbing
     LaunchedEffect(activeIndex, isScrubbing) {
         if (!isScrubbing) {
             pillProgress.animateTo(
                 targetValue = activeIndex.toFloat(),
                 animationSpec = spring(
-                    dampingRatio = 0.72f,
-                    stiffness = 460f,
+                    dampingRatio = 0.74f,
+                    stiffness = 480f,
                 ),
             )
         }
     }
 
-    // Tactile "picked up" lens expansion while holding & scrubbing
-    val pillScaleX by animateFloatAsState(
+    // Read animated scales as State objects inside `graphicsLayer {}` (GPU draw phase only)
+    val pillScaleXState = animateFloatAsState(
         targetValue = if (isScrubbing) 1.06f else 1f,
-        animationSpec = spring(dampingRatio = 0.65f, stiffness = 500f),
+        animationSpec = spring(dampingRatio = 0.68f, stiffness = 520f),
         label = "dock_sx",
     )
-    val pillScaleY by animateFloatAsState(
-        targetValue = if (isScrubbing) 1.12f else 1f,
-        animationSpec = spring(dampingRatio = 0.65f, stiffness = 500f),
+    val pillScaleYState = animateFloatAsState(
+        targetValue = if (isScrubbing) 1.10f else 1f,
+        animationSpec = spring(dampingRatio = 0.68f, stiffness = 520f),
         label = "dock_sy",
     )
-    val dockScale by animateFloatAsState(
-        targetValue = if (isScrubbing) 1.025f else 1f,
-        animationSpec = spring(dampingRatio = 0.7f, stiffness = 480f),
+    val dockScaleState = animateFloatAsState(
+        targetValue = if (isScrubbing) 1.022f else 1f,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = 500f),
         label = "dock_lift",
     )
+
+    val dockShape = remember { RoundedCornerShape(27.dp) }
+    val capsuleShape = remember { RoundedCornerShape(22.dp) }
+    val shadowElevation = if (palette.isDark) 10.dp else 14.dp
+    val capsuleBrush = remember(palette.ctaContainer, palette.isDark) {
+        if (palette.isDark) {
+            Brush.verticalGradient(listOf(Color(0xFF2B7A62), Color(0xFF1F5D4A)))
+        } else {
+            Brush.verticalGradient(listOf(Color(0xFF215B49), Color(0xFF174336)))
+        }
+    }
 
     BoxWithConstraints(
         modifier = modifier
             .graphicsLayer {
-                scaleX = dockScale
-                scaleY = dockScale
+                val s = dockScaleState.value
+                scaleX = s
+                scaleY = s
             }
-            .width(326.dp)
+            .width(adaptive.dockWidth)
             .height(54.dp)
             .shadow(
-                elevation = if (isScrubbing) 20.dp else if (palette.isDark) 10.dp else 15.dp,
-                shape = RoundedCornerShape(27.dp),
-                ambientColor = Color.Black.copy(alpha = 0.18f),
-                spotColor = Color.Black.copy(alpha = 0.24f),
+                elevation = shadowElevation,
+                shape = dockShape,
+                ambientColor = Color.Black.copy(alpha = 0.16f),
+                spotColor = Color.Black.copy(alpha = 0.22f),
             )
-            .clip(RoundedCornerShape(27.dp))
+            .clip(dockShape)
             .background(palette.surfaceElevated)
             .border(
-                width = if (isScrubbing) 1.2.dp else 0.9.dp,
-                color = if (isScrubbing) palette.inkPrimary.copy(alpha = 0.25f) else palette.cardBorder,
-                shape = RoundedCornerShape(27.dp),
+                width = if (isScrubbing) 1.15.dp else 0.85.dp,
+                color = if (isScrubbing) palette.accent.copy(alpha = 0.40f) else palette.cardBorder,
+                shape = dockShape,
             )
             .onSizeChanged { dockWidthPx = it.width.coerceAtLeast(1).toFloat() }
-            // Single unified pointer handler — NEVER keyed on activeIndex so dragging never cancels!
             .pointerInput(isRtl) {
                 awaitPointerEventScope {
                     while (true) {
@@ -160,7 +184,6 @@ fun QafFloatingPillDock(
                         fun xToContinuousSlot(x: Float): Float {
                             val relX = (x - paddingPx).coerceIn(0f, innerWidth)
                             val directedX = if (isRtl) innerWidth - relX else relX
-                            // Center the pill cleanly under the finger
                             return ((directedX - segWidth / 2f) / segWidth)
                                 .coerceIn(0f, DOCK_TABS.lastIndex.toFloat())
                         }
@@ -175,85 +198,87 @@ fun QafFloatingPillDock(
                         var engagedScrub = false
                         var totalMoved = 0f
 
-                        // Hold timer: holding for 120ms vibrates and lifts the capsule ready to scrub fast
+                        // Hold timer: holding for 115ms vibrates and lifts the capsule ready to scrub
                         val holdJob: Job = scope.launch {
-                            delay(120L)
+                            delay(115L)
                             if (!engagedScrub) {
                                 engagedScrub = true
                                 isScrubbing = true
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                QafHaptics.navHold(context, view)
                                 val downIdx = xToTabIndex(down.position.x)
                                 if (downIdx != currentIdx) {
                                     currentIdx = downIdx
                                     onSelectState(DOCK_TABS[downIdx])
                                 }
-                                pillProgress.animateTo(
-                                    targetValue = xToContinuousSlot(down.position.x),
-                                    animationSpec = spring(dampingRatio = 0.8f, stiffness = 700f),
-                                )
+                                scrubChannel.trySend(xToContinuousSlot(down.position.x))
                             }
                         }
 
                         var lastX = down.position.x
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            val change = event.changes.firstOrNull { it.id == pointerId } ?: break
-                            if (!change.pressed) {
-                                holdJob.cancel()
-                                if (!engagedScrub) {
-                                    // Crisp quick tap
-                                    val tappedIdx = xToTabIndex(change.position.x)
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    if (tappedIdx != currentIdx) {
-                                        onSelectState(DOCK_TABS[tappedIdx])
+                        try {
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val change = event.changes.firstOrNull { it.id == pointerId } ?: break
+                                if (!change.pressed) {
+                                    holdJob.cancel()
+                                    if (!engagedScrub) {
+                                        val tappedIdx = xToTabIndex(change.position.x)
+                                        QafHaptics.navClick(context, view)
+                                        if (tappedIdx != currentIdx) {
+                                            currentIdx = tappedIdx
+                                            onSelectState(DOCK_TABS[tappedIdx])
+                                        }
+                                        scope.launch {
+                                            pillProgress.animateTo(
+                                                targetValue = tappedIdx.toFloat(),
+                                                animationSpec = spring(
+                                                    dampingRatio = 0.74f,
+                                                    stiffness = 480f,
+                                                ),
+                                            )
+                                        }
+                                    } else {
+                                        val finalIdx = xToTabIndex(lastX)
+                                        if (finalIdx != currentIdx) {
+                                            currentIdx = finalIdx
+                                            QafHaptics.navClick(context, view)
+                                            onSelectState(DOCK_TABS[finalIdx])
+                                        } else {
+                                            QafHaptics.navClick(context, view)
+                                        }
+                                        isScrubbing = false
                                     }
-                                } else {
-                                    // Magnetic snap to final slot on release
-                                    val finalIdx = xToTabIndex(lastX)
-                                    if (finalIdx != currentIdx) {
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        onSelectState(DOCK_TABS[finalIdx])
-                                    }
-                                    isScrubbing = false
-                                    scope.launch {
-                                        pillProgress.animateTo(
-                                            targetValue = finalIdx.toFloat(),
-                                            animationSpec = spring(
-                                                dampingRatio = 0.66f,
-                                                stiffness = 440f,
-                                            ),
-                                        )
+                                    break
+                                }
+
+                                val dx = change.positionChange().x
+                                lastX = change.position.x
+                                totalMoved += abs(dx)
+
+                                if (!engagedScrub && totalMoved > 8f) {
+                                    holdJob.cancel()
+                                    engagedScrub = true
+                                    isScrubbing = true
+                                    QafHaptics.navHold(context, view)
+                                }
+
+                                if (engagedScrub) {
+                                    change.consume()
+                                    scrubChannel.trySend(xToContinuousSlot(lastX))
+                                    val hoveredIdx = xToTabIndex(lastX)
+                                    if (hoveredIdx != currentIdx) {
+                                        currentIdx = hoveredIdx
+                                        QafHaptics.navClick(context, view)
+                                        onSelectState(DOCK_TABS[hoveredIdx])
                                     }
                                 }
-                                break
                             }
-
-                            val dx = change.positionChange().x
-                            lastX = change.position.x
-                            totalMoved += abs(dx)
-
-                            // Engage immediate 1:1 scrub if finger slides past 8px even before 120ms hold completes
-                            if (!engagedScrub && totalMoved > 8f) {
-                                holdJob.cancel()
-                                engagedScrub = true
-                                isScrubbing = true
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            }
-
-                            if (engagedScrub) {
-                                change.consume()
-                                val continuous = xToContinuousSlot(lastX)
-                                scope.launch { pillProgress.snapTo(continuous) }
-                                val hoveredIdx = xToTabIndex(lastX)
-                                if (hoveredIdx != currentIdx) {
-                                    currentIdx = hoveredIdx
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onSelectState(DOCK_TABS[hoveredIdx])
-                                }
+                        } finally {
+                            holdJob.cancel()
+                            if (isScrubbing) {
+                                isScrubbing = false
                             }
                         }
-                        holdJob.cancel()
-                        isScrubbing = false
                     }
                 }
             }
@@ -261,26 +286,20 @@ fun QafFloatingPillDock(
     ) {
         val tabWidth = maxWidth / DOCK_TABS.size
         val tabWidthPx = with(density) { tabWidth.toPx() }
-        val visualPos = pillProgress.value.coerceIn(0f, DOCK_TABS.lastIndex.toFloat())
-        // Under RTL, Compose aligns TopStart to the right edge (slot 0), so moving toward slot 2 translates negatively (leftward).
-        val txPx = if (isRtl) {
-            -visualPos * tabWidthPx
-        } else {
-            visualPos * tabWidthPx
-        }
 
-        // GPU-accelerated 120Hz sliding & lifting highlight capsule
+        // Pure GPU draw-phase sliding & lifting sculpted Emerald highlight capsule
         Box(
             modifier = Modifier
                 .width(tabWidth)
                 .fillMaxHeight()
                 .graphicsLayer {
-                    translationX = txPx
-                    scaleX = pillScaleX
-                    scaleY = pillScaleY
+                    val visualPos = pillProgress.value.coerceIn(0f, DOCK_TABS.lastIndex.toFloat())
+                    translationX = if (isRtl) -visualPos * tabWidthPx else visualPos * tabWidthPx
+                    scaleX = pillScaleXState.value
+                    scaleY = pillScaleYState.value
                 }
-                .clip(RoundedCornerShape(22.dp))
-                .background(palette.ctaContainer),
+                .clip(capsuleShape)
+                .background(capsuleBrush),
         )
 
         Row(
@@ -293,13 +312,13 @@ fun QafFloatingPillDock(
                 val isSelected = idx == activeIndex
                 val contentColor by animateColorAsState(
                     targetValue = if (isSelected) palette.ctaContent else palette.inkSecondary,
-                    animationSpec = tween(140),
+                    animationSpec = tween(120),
                     label = "dock_tint_$idx",
                 )
 
                 val icon = when (dest) {
                     AppDestination.HOME -> BookIcons.BookOpen
-                    AppDestination.SAVED -> if (savedCount > 0 && isSelected) BookIcons.BookmarkFilled else BookIcons.BookmarkOutline
+                    AppDestination.SAVED -> if (isSelected) BookIcons.BookmarkFilled else BookIcons.BookmarkOutline
                     else -> BookIcons.Search
                 }
                 val label = when (dest) {
@@ -316,14 +335,14 @@ fun QafFloatingPillDock(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
                         modifier = Modifier.padding(horizontal = 4.dp),
                     ) {
                         Icon(
                             imageVector = icon,
                             contentDescription = label,
                             tint = contentColor,
-                            modifier = Modifier.size(15.dp),
+                            modifier = Modifier.size(16.dp),
                         )
                         Text(
                             text = label,

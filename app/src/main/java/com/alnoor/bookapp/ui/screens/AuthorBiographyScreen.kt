@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -53,6 +54,7 @@ import com.alnoor.bookapp.ui.components.QafCircleButton
 import com.alnoor.bookapp.ui.components.qafBounceClick
 import com.alnoor.bookapp.ui.theme.EditorialNaskhFontFamily
 import com.alnoor.bookapp.ui.theme.LiteraryArabicFontFamily
+import com.alnoor.bookapp.ui.theme.LocalAdaptiveLayout
 import com.alnoor.bookapp.ui.theme.LocalEditorialPalette
 import com.alnoor.bookapp.ui.theme.LocalUiFontFamily
 import com.alnoor.bookapp.ui.theme.LocalUiStrings
@@ -190,6 +192,7 @@ fun AuthorBiographyScreen(
     onSelectBook: (bookId: Int) -> Unit,
 ) {
     val palette = LocalEditorialPalette.current
+    val adaptive = LocalAdaptiveLayout.current
     val strings = LocalUiStrings.current
     val uiFont = LocalUiFontFamily.current
     val haptic = LocalHapticFeedback.current
@@ -202,10 +205,16 @@ fun AuthorBiographyScreen(
         ESSENTIAL_SLUGS.mapNotNull { slug -> bySlug[slug]?.takeIf { it.isAvailable } }
     }
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(palette.background)
+            .background(palette.background),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+    Column(
+        modifier = Modifier
+            .widthIn(max = adaptive.maxReaderProseWidth)
+            .fillMaxSize()
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
@@ -636,6 +645,7 @@ fun AuthorBiographyScreen(
                 }
             }
         }
+    }
     }
 }
 

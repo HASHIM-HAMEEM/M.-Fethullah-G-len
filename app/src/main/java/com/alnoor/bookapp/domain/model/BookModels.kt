@@ -228,6 +228,7 @@ data class ReaderSettings(
     val keepScreenOn: Boolean = true,
     val dailyGoalMinutes: Int = 15,
     val audioSpeed: Float = 1.0f,
+    val hasCompletedOnboarding: Boolean = false,
 )
 
 @Immutable

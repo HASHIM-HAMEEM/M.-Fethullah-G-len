@@ -22,11 +22,11 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -35,6 +35,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -42,9 +43,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -61,11 +62,14 @@ import com.alnoor.bookapp.domain.model.ReaderTheme
 import com.alnoor.bookapp.domain.model.ReadingMode
 import com.alnoor.bookapp.ui.components.BookIcons
 import com.alnoor.bookapp.ui.components.QafCircleButton
+import com.alnoor.bookapp.ui.components.QafHaptics
 import com.alnoor.bookapp.ui.components.QafSlidingSegmentedControl
 import com.alnoor.bookapp.ui.components.QafSmoothSliderRow
 import com.alnoor.bookapp.ui.components.QafToggleSwitch
 import com.alnoor.bookapp.ui.components.SegmentedItem
 import com.alnoor.bookapp.ui.components.qafBounceClick
+import com.alnoor.bookapp.ui.theme.EditorialSerifFontFamily
+import com.alnoor.bookapp.ui.theme.LocalAdaptiveLayout
 import com.alnoor.bookapp.ui.theme.LocalEditorialPalette
 import com.alnoor.bookapp.ui.theme.LocalUiFontFamily
 import com.alnoor.bookapp.ui.theme.LocalUiStrings
@@ -97,16 +101,20 @@ fun AppearanceScreen(
     onSetTextAlign: (ReaderTextAlign) -> Unit,
     onSetKeepScreenOn: (Boolean) -> Unit,
     onOpenAuthor: () -> Unit,
+    onReplayWelcome: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalEditorialPalette.current
+    val adaptive = LocalAdaptiveLayout.current
     val strings = LocalUiStrings.current
     val uiFont = LocalUiFontFamily.current
-    val haptic = LocalHapticFeedback.current
+    val context = LocalContext.current
+    val view = LocalView.current
 
     // Local smooth preview values prevent SharedPreferences churn on every drag frame
     var liveFontSize by remember { mutableFloatStateOf(settings.fontSizeSp) }
     var liveLineHeight by remember { mutableFloatStateOf(settings.lineHeightMultiplier) }
+    var previewLatin by remember(settings.language) { mutableStateOf(settings.language == AppLanguage.ENGLISH) }
     LaunchedEffect(settings.fontSizeSp) { liveFontSize = settings.fontSizeSp }
     LaunchedEffect(settings.lineHeightMultiplier) { liveLineHeight = settings.lineHeightMultiplier }
 
@@ -121,49 +129,12 @@ fun AppearanceScreen(
         label = "prev_lh",
     )
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(palette.background)
-            .statusBarsPadding()
-            .navigationBarsPadding(),
-    ) {
-        // Symmetrical Qaf Top Bar
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp)
-                .padding(horizontal = 20.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            QafCircleButton(
-                icon = BookIcons.BackArrow,
-                contentDescription = "Back",
-                size = 36.dp,
-                iconSize = 17.dp,
-                onClick = onBack,
-            )
-
-            Text(
-                text = strings.settings,
-                fontFamily = uiFont,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 15.sp,
-                letterSpacing = if (strings.isEnglish) (-0.2).sp else 0.sp,
-                color = palette.inkPrimary,
-            )
-
-            Spacer(Modifier.size(36.dp))
-        }
-
-        // Sticky Live RTL Arabic Preview (stays visible while scrolling all typography & theme controls)
+    val previewPane: @Composable (Modifier) -> Unit = { paneModifier ->
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
+            modifier = paneModifier
                 .background(palette.background)
                 .padding(horizontal = 24.dp)
-                .padding(top = 6.dp, bottom = 14.dp),
+                .padding(top = 6.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(
@@ -171,18 +142,52 @@ fun AppearanceScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = strings.previewLabel,
-                    fontFamily = uiFont,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 11.sp,
-                    color = palette.inkMuted,
-                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = strings.previewLabel,
+                        fontFamily = uiFont,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 11.sp,
+                        color = palette.inkMuted,
+                    )
+                    Row(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(palette.surfaceSubtle)
+                            .padding(2.dp),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        listOf(false to "عربي", true to "Latin").forEach { (isLat, lbl) ->
+                            val active = previewLatin == isLat
+                            Box(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(if (active) palette.accentSoft else Color.Transparent)
+                                    .qafBounceClick(pressedScale = 0.94f) {
+                                        QafHaptics.tick(context, view)
+                                        previewLatin = isLat
+                                    }
+                                    .padding(horizontal = 8.dp, vertical = 2.dp),
+                            ) {
+                                Text(
+                                    text = lbl,
+                                    fontFamily = if (isLat) UiLatinFontFamily else UiArabicFontFamily,
+                                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                                    fontSize = 10.sp,
+                                    color = if (active) palette.accent else palette.inkMuted,
+                                )
+                            }
+                        }
+                    }
+                }
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(palette.surface)
-                        .padding(horizontal = 8.dp, vertical = 2.5.dp),
+                        .clip(CircleShape)
+                        .background(palette.surfaceSubtle)
+                        .padding(horizontal = 9.dp, vertical = 3.dp),
                 ) {
                     Text(
                         text = "${strings.fontLabel(settings.fontStyle)}  ·  ${liveFontSize.toInt()}  ·  ${String.format(java.util.Locale.US, "%.2f×", liveLineHeight)}",
@@ -194,7 +199,16 @@ fun AppearanceScreen(
                 }
             }
 
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            CompositionLocalProvider(
+                LocalLayoutDirection provides if (previewLatin) LayoutDirection.Ltr else LayoutDirection.Rtl
+            ) {
+                val previewSizeSp = if (previewLatin) (animFontSize - 3.5f).coerceAtLeast(15f) else animFontSize
+                val previewLineMult = if (previewLatin) (animLineHeight - 0.35f).coerceAtLeast(1.52f) else animLineHeight
+                val previewFont = if (previewLatin) {
+                    if (settings.fontStyle == ReaderFontStyle.MODERN) UiLatinFontFamily else EditorialSerifFontFamily
+                } else {
+                    fontFamilyFor(settings.fontStyle)
+                }
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -204,43 +218,84 @@ fun AppearanceScreen(
                                 stiffness = 420f,
                             )
                         )
-                        .clip(RoundedCornerShape(16.dp))
+                        .clip(RoundedCornerShape(20.dp))
                         .background(palette.surfaceSubtle)
-                        .border(0.8.dp, palette.cardBorder, RoundedCornerShape(16.dp))
                         .padding(horizontal = 18.dp, vertical = 14.dp),
                 ) {
                     Text(
-                        text = "إن سيرة رسول الله ﷺ قد كانت ولا تزال وستظل ميداناً مفتوحاً للتأمل والإلهام.",
+                        text = if (previewLatin) {
+                            "A calm page invites steady contemplation—every word set with balanced measure and unhurried air."
+                        } else {
+                            "إن سيرة رسول الله ﷺ قد كانت ولا تزال وستظل ميداناً مفتوحاً للتأمل والإلهام."
+                        },
                         style = TextStyle(
-                            fontFamily = fontFamilyFor(settings.fontStyle),
-                            fontSize = animFontSize.sp,
-                            lineHeight = (animFontSize * animLineHeight).sp,
+                            fontFamily = previewFont,
+                            fontSize = previewSizeSp.sp,
+                            lineHeight = (previewSizeSp * previewLineMult).sp,
                             color = palette.inkPrimary,
-                            textDirection = TextDirection.Rtl,
-                            textAlign = if (settings.textAlign == ReaderTextAlign.JUSTIFY) {
-                                TextAlign.Justify
-                            } else {
-                                TextAlign.Right
+                            textDirection = if (previewLatin) TextDirection.Ltr else TextDirection.Rtl,
+                            textAlign = when {
+                                previewLatin -> TextAlign.Start
+                                settings.textAlign == ReaderTextAlign.JUSTIFY -> TextAlign.Justify
+                                else -> TextAlign.Right
                             },
                         ),
-                        maxLines = 3,
+                        maxLines = if (adaptive.useTwoPaneLayout) 6 else 3,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }
         }
+    }
 
-        HorizontalDivider(color = palette.divider, thickness = 0.8.dp)
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(palette.background),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+    Column(
+        modifier = Modifier
+            .widthIn(max = if (adaptive.useTwoPaneLayout) 1040.dp else adaptive.maxFeedWidth)
+            .fillMaxSize()
+            .statusBarsPadding()
+            .navigationBarsPadding(),
+    ) {
+        // Harmonized Editorial Top Bar
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(54.dp)
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            QafCircleButton(
+                icon = BookIcons.BackArrow,
+                contentDescription = if (strings.isEnglish) "Back" else "رجوع",
+                size = 40.dp,
+                iconSize = 19.dp,
+                onClick = onBack,
+            )
 
-        // Smooth scrollable settings studio with subtle top dissolve
-        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            Text(
+                text = strings.settings,
+                fontFamily = if (strings.isEnglish) EditorialSerifFontFamily else uiFont,
+                fontWeight = FontWeight.Bold,
+                fontSize = 20.sp,
+                color = palette.inkPrimary,
+            )
+        }
+
+        val controlsPane: @Composable (Modifier) -> Unit = { ctrlModifier ->
+        Box(modifier = ctrlModifier) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 24.dp)
-                    .padding(top = 20.dp, bottom = 36.dp),
-                verticalArrangement = Arrangement.spacedBy(26.dp),
+                    .padding(top = 18.dp, bottom = 36.dp),
+                verticalArrangement = Arrangement.spacedBy(28.dp),
             ) {
                 // SECTION 1: GENERAL (Language)
                 SettingsGroup(title = strings.sectionGeneral) {
@@ -264,8 +319,6 @@ fun AppearanceScreen(
                     }
                 }
 
-                HorizontalDivider(color = palette.divider, thickness = 0.8.dp)
-
                 // SECTION 2: APPEARANCE (2 Clean Theme Modes: Soft White & Full Dark)
                 SettingsGroup(title = strings.sectionAppearance) {
                     SettingsBlock(label = strings.theme) {
@@ -279,7 +332,7 @@ fun AppearanceScreen(
                                     label = strings.themeLabel(theme),
                                     selected = settings.theme == theme,
                                     onClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        QafHaptics.tick(context, view)
                                         onSetTheme(theme)
                                     },
                                     modifier = Modifier.weight(1f),
@@ -288,8 +341,6 @@ fun AppearanceScreen(
                         }
                     }
                 }
-
-                HorizontalDivider(color = palette.divider, thickness = 0.8.dp)
 
                 // SECTION 3: TYPOGRAPHY & READING
                 SettingsGroup(title = strings.sectionReading) {
@@ -325,7 +376,7 @@ fun AppearanceScreen(
                                     label = strings.fontLabel(style),
                                     selected = settings.fontStyle == style,
                                     onClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        QafHaptics.tick(context, view)
                                         onSetFontStyle(style)
                                     },
                                     modifier = Modifier.weight(1f),
@@ -377,8 +428,6 @@ fun AppearanceScreen(
                     }
                 }
 
-                HorizontalDivider(color = palette.divider, thickness = 0.8.dp)
-
                 // SECTION 4: DISPLAY
                 SettingsGroup(title = strings.sectionDisplay) {
                     Row(
@@ -388,7 +437,7 @@ fun AppearanceScreen(
                             .qafBounceClick(
                                 pressedScale = 0.99f,
                                 onClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    QafHaptics.tick(context, view)
                                     onSetKeepScreenOn(!settings.keepScreenOn)
                                 },
                             )
@@ -421,17 +470,14 @@ fun AppearanceScreen(
                     }
                 }
 
-                HorizontalDivider(color = palette.divider, thickness = 0.8.dp)
-
-                // About the Author Link Row
+                // About the Author Link Row (borderless tonal card)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(18.dp))
                         .background(palette.surfaceSubtle)
-                        .border(0.8.dp, palette.cardBorder, RoundedCornerShape(14.dp))
                         .qafBounceClick(pressedScale = 0.98f) {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            QafHaptics.tick(context, view)
                             onOpenAuthor()
                         }
                         .padding(horizontal = 16.dp, vertical = 14.dp),
@@ -472,6 +518,54 @@ fun AppearanceScreen(
                     )
                 }
 
+                // Quiet Replay Welcome Tour Row
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(palette.surfaceSubtle)
+                        .qafBounceClick(pressedScale = 0.98f) {
+                            QafHaptics.tick(context, view)
+                            onReplayWelcome()
+                        }
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Icon(
+                            imageVector = BookIcons.BookOpen,
+                            contentDescription = null,
+                            tint = palette.accent,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Text(
+                                text = if (strings.isEnglish) "Welcome Showcase" else "جولة الترحيب",
+                                fontFamily = uiFont,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 13.5.sp,
+                                color = palette.inkPrimary,
+                            )
+                            Text(
+                                text = if (strings.isEnglish) "Replay the 3D landing experience" else "إعادة عرض شاشة الترحيب التفاعلية",
+                                fontFamily = uiFont,
+                                fontSize = 11.5.sp,
+                                color = palette.inkMuted,
+                            )
+                        }
+                    }
+                    Icon(
+                        imageVector = BookIcons.ChevronForward,
+                        contentDescription = null,
+                        tint = palette.inkMuted,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+
                 // Quiet Library Footer
                 Text(
                     text = "${strings.libraryTitle}  ·  ${strings.libraryCountLabel(libraryMeta.totalBooks, libraryMeta.availableBooks)}",
@@ -498,6 +592,25 @@ fun AppearanceScreen(
                     ),
             )
         }
+        }
+
+        if (adaptive.useTwoPaneLayout) {
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+                previewPane(Modifier.weight(0.42f))
+                controlsPane(Modifier.weight(0.58f).fillMaxSize())
+            }
+        } else {
+            previewPane(Modifier.fillMaxWidth())
+            controlsPane(Modifier.weight(1f).fillMaxWidth())
+        }
+    }
     }
 }
 

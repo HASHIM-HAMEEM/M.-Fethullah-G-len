@@ -29,6 +29,7 @@ class ReaderSettingsStore(context: Context) {
         keepScreenOn = prefs.getBoolean(KEY_KEEP_SCREEN_ON, true),
         dailyGoalMinutes = prefs.getInt(KEY_DAILY_GOAL_MIN, 15).coerceIn(5, 180),
         audioSpeed = prefs.getFloat(KEY_AUDIO_SPEED, 1.0f).coerceIn(0.75f, 1.5f),
+        hasCompletedOnboarding = prefs.getBoolean(KEY_ONBOARDING_DONE, false),
     )
 
     fun update(transform: (ReaderSettings) -> ReaderSettings) {
@@ -45,6 +46,7 @@ class ReaderSettingsStore(context: Context) {
             .putBoolean(KEY_KEEP_SCREEN_ON, next.keepScreenOn)
             .putInt(KEY_DAILY_GOAL_MIN, next.dailyGoalMinutes)
             .putFloat(KEY_AUDIO_SPEED, next.audioSpeed)
+            .putBoolean(KEY_ONBOARDING_DONE, next.hasCompletedOnboarding)
             .apply()
     }
 
@@ -59,5 +61,6 @@ class ReaderSettingsStore(context: Context) {
         private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
         private const val KEY_DAILY_GOAL_MIN = "daily_goal_minutes"
         private const val KEY_AUDIO_SPEED = "audio_speed"
+        private const val KEY_ONBOARDING_DONE = "onboarding_done_v1"
     }
 }

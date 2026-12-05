@@ -40,7 +40,9 @@ import kotlinx.coroutines.flow.stateIn
 
 enum class AppDestination {
     HOME,
+    RECORDINGS,
     READER,
+    CLOUD_READER,
     INDEX,
     SAVED,
     SEARCH,
@@ -101,6 +103,7 @@ class BookViewModel(
     val bookmarks: StateFlow<List<Bookmark>> = repository.bookmarks
     val highlights: StateFlow<List<Highlight>> = repository.highlights
     val progressByBook: StateFlow<Map<Int, ReadingProgress>> = repository.progressByBook
+    val readingSecondsByBook: StateFlow<Map<Int, Int>> = repository.readingSecondsByBook
 
     val readingAnalytics: StateFlow<ReadingAnalyticsSummary> = combine(
         repository.readingSecondsByDate,
@@ -447,6 +450,7 @@ class BookViewModel(
     fun setKeepScreenOn(keepOn: Boolean) = settingsStore.update { it.copy(keepScreenOn = keepOn) }
     fun setDailyGoalMinutes(minutes: Int) = settingsStore.update { it.copy(dailyGoalMinutes = minutes.coerceIn(5, 180)) }
     fun setAudioSpeed(speed: Float) = settingsStore.update { it.copy(audioSpeed = speed.coerceIn(0.75f, 1.5f)) }
+    fun completeOnboarding() = settingsStore.update { it.copy(hasCompletedOnboarding = true) }
 
     fun recordReadingTime(bookId: Int, deltaSeconds: Int) {
         if (deltaSeconds <= 0) return

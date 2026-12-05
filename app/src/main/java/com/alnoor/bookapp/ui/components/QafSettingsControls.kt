@@ -43,11 +43,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -78,14 +78,15 @@ fun <T> QafSlidingSegmentedControl(
 ) {
     val palette = LocalEditorialPalette.current
     val defaultFont = LocalUiFontFamily.current
-    val haptic = LocalHapticFeedback.current
+    val context = LocalContext.current
+    val view = LocalView.current
     val selectedIndex = items.indexOfFirst { it.value == selected }.coerceAtLeast(0)
 
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .height(44.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .height(42.dp)
+            .clip(CircleShape)
             .background(palette.surface)
             .padding(3.5.dp),
     ) {
@@ -94,13 +95,13 @@ fun <T> QafSlidingSegmentedControl(
         val indicatorOffset by animateDpAsState(
             targetValue = segmentWidth * selectedIndex,
             animationSpec = spring(
-                dampingRatio = 0.78f,
-                stiffness = 460f,
+                dampingRatio = 0.80f,
+                stiffness = 500f,
             ),
             label = "seg_slide",
         )
 
-        // Sliding elevated indicator pill
+        // Sculpted fluid stadium-pill sliding indicator
         Box(
             modifier = Modifier
                 .offset(x = indicatorOffset)
@@ -108,16 +109,16 @@ fun <T> QafSlidingSegmentedControl(
                 .fillMaxHeight()
                 .shadow(
                     elevation = if (palette.isDark) 0.dp else 2.dp,
-                    shape = RoundedCornerShape(10.5.dp),
+                    shape = CircleShape,
                     ambientColor = Color.Black.copy(alpha = 0.08f),
-                    spotColor = Color.Black.copy(alpha = 0.10f),
+                    spotColor = Color.Black.copy(alpha = 0.12f),
                 )
-                .clip(RoundedCornerShape(10.5.dp))
+                .clip(CircleShape)
                 .background(palette.surfaceElevated)
                 .border(
                     width = 0.5.dp,
-                    color = palette.cardBorder.copy(alpha = if (palette.isDark) 0.7f else 0.5f),
-                    shape = RoundedCornerShape(10.5.dp),
+                    color = palette.cardBorder.copy(alpha = if (palette.isDark) 0.7f else 0.55f),
+                    shape = CircleShape,
                 ),
         )
 
@@ -128,7 +129,7 @@ fun <T> QafSlidingSegmentedControl(
             items.forEach { item ->
                 val isSelected = item.value == selected
                 val contentColor by animateColorAsState(
-                    targetValue = if (isSelected) palette.inkPrimary else palette.inkSecondary,
+                    targetValue = if (isSelected) palette.accent else palette.inkSecondary,
                     animationSpec = tween(160),
                     label = "seg_txt",
                 )
@@ -136,12 +137,12 @@ fun <T> QafSlidingSegmentedControl(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .clip(RoundedCornerShape(10.5.dp))
+                        .clip(CircleShape)
                         .qafBounceClick(
                             pressedScale = 0.96f,
                             onClick = {
                                 if (!isSelected) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    QafHaptics.tick(context, view)
                                     onSelect(item.value)
                                 }
                             },
@@ -193,7 +194,8 @@ fun QafSmoothSliderRow(
 ) {
     val palette = LocalEditorialPalette.current
     val uiFont = LocalUiFontFamily.current
-    val haptic = LocalHapticFeedback.current
+    val context = LocalContext.current
+    val view = LocalView.current
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
 
     var trackWidthPx by remember { mutableFloatStateOf(1f) }
@@ -243,20 +245,13 @@ fun QafSmoothSliderRow(
                 fontSize = 13.sp,
                 color = palette.inkPrimary,
             )
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(palette.surface)
-                    .padding(horizontal = 9.dp, vertical = 3.dp),
-            ) {
-                Text(
-                    text = valueText,
-                    fontFamily = uiFont,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 11.sp,
-                    color = palette.inkPrimary,
-                )
-            }
+            Text(
+                text = valueText,
+                fontFamily = uiFont,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 12.sp,
+                color = palette.accent,
+            )
         }
 
         Row(
@@ -271,7 +266,7 @@ fun QafSmoothSliderRow(
                 iconSize = 14.dp,
                 enabled = canDecrease,
                 onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    QafHaptics.tick(context, view)
                     val next = (value - stepSize).coerceIn(valueRange.start, valueRange.endInclusive)
                     onPreviewValue(next)
                     onCommitValue(next)
@@ -285,7 +280,7 @@ fun QafSmoothSliderRow(
                     .onSizeChanged { trackWidthPx = it.width.coerceAtLeast(1).toFloat() }
                     .pointerInput(valueRange, stepSize, isRtl) {
                         detectTapGestures { offset ->
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            QafHaptics.tick(context, view)
                             val next = positionToValue(offset.x)
                             onPreviewValue(next)
                             onCommitValue(next)
@@ -312,7 +307,7 @@ fun QafSmoothSliderRow(
                                 change.consume()
                                 val next = positionToValue(change.position.x)
                                 if (kotlin.math.abs(next - lastEmitted) >= stepSize * 0.45f) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    QafHaptics.tick(context, view)
                                     lastEmitted = next
                                     onPreviewValue(next)
                                 }
@@ -322,7 +317,7 @@ fun QafSmoothSliderRow(
                 contentAlignment = Alignment.CenterStart,
             ) {
                 val trackColor = palette.surface
-                val activeColor = palette.inkPrimary
+                val activeColor = palette.accent
 
                 Canvas(
                     modifier = Modifier
@@ -364,7 +359,7 @@ fun QafSmoothSliderRow(
                         )
                         .clip(CircleShape)
                         .background(palette.surfaceElevated)
-                        .border(2.dp, palette.inkPrimary, CircleShape),
+                        .border(2.dp, palette.accent, CircleShape),
                 )
             }
 
@@ -375,7 +370,7 @@ fun QafSmoothSliderRow(
                 iconSize = 14.dp,
                 enabled = canIncrease,
                 onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    QafHaptics.tick(context, view)
                     val next = (value + stepSize).coerceIn(valueRange.start, valueRange.endInclusive)
                     onPreviewValue(next)
                     onCommitValue(next)
@@ -395,7 +390,8 @@ fun QafToggleSwitch(
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalEditorialPalette.current
-    val haptic = LocalHapticFeedback.current
+    val context = LocalContext.current
+    val view = LocalView.current
 
     val trackColor by animateColorAsState(
         targetValue = if (checked) palette.ctaContainer else palette.surface,
@@ -430,7 +426,7 @@ fun QafToggleSwitch(
             .qafBounceClick(
                 pressedScale = 0.94f,
                 onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    QafHaptics.tick(context, view)
                     onCheckedChange(!checked)
                 },
             ),

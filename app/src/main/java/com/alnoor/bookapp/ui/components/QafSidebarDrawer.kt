@@ -1,7 +1,6 @@
 package com.alnoor.bookapp.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -11,7 +10,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,8 +43,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -56,19 +55,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alnoor.bookapp.domain.model.BookCategory
 import com.alnoor.bookapp.domain.model.BookSummary
-import com.alnoor.bookapp.domain.model.ReaderTheme
 import com.alnoor.bookapp.domain.model.ReadingProgress
+import com.alnoor.bookapp.ui.theme.EditorialSerifFontFamily
+import com.alnoor.bookapp.ui.theme.LiteraryArabicFontFamily
 import com.alnoor.bookapp.ui.theme.LocalEditorialPalette
 import com.alnoor.bookapp.ui.theme.LocalUiFontFamily
 import com.alnoor.bookapp.ui.theme.LocalUiStrings
 import com.alnoor.bookapp.ui.theme.UiArabicFontFamily
 
 /**
- * Architectural Monochrome Sidebar Drawer matching the 3D Coverflow Gallery:
- * - Strict 24dp alignment grid with zero zig-zag LTR/RTL misalignment
- * - Sculptural miniature book cover showcase for offline-ready books (scales cleanly from 1 to 33+ books)
- * - Numbered 01–05 Collections with crisp vertical guide rails & smooth spring accordions
- * - Minimal compact icon footer (Saved, Search, Settings) — zero heavy stacked bars
+ * Calm, open Editorial Navigation Drawer:
+ * - Zero boxy rectangular footer tiles and zero circular/square boxes wrapped around icons.
+ * - Bare floating sculpted iconography with Deep Cypress Emerald & Burnished Brass semantic tinting.
+ * - Centered miniature copperplate Reading Now shelf + numbered 01–05 Collections with emerald guide rail.
  */
 @Composable
 fun QafSidebarDrawerContent(
@@ -80,6 +79,7 @@ fun QafSidebarDrawerContent(
     onClose: () -> Unit,
     onSelectBook: (bookId: Int, openIndex: Boolean) -> Unit,
     onOpenSaved: () -> Unit,
+    onOpenAudioArchive: () -> Unit,
     onOpenStats: () -> Unit,
     onOpenAuthor: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -87,7 +87,12 @@ fun QafSidebarDrawerContent(
     val palette = LocalEditorialPalette.current
     val strings = LocalUiStrings.current
     val uiFont = LocalUiFontFamily.current
-    val haptic = LocalHapticFeedback.current
+    val context = LocalContext.current
+    val view = LocalView.current
+
+    fun tick() {
+        QafHaptics.tick(context, view)
+    }
 
     val recentBooks = remember(books, activeBook.id, progressByBook) {
         val ready = books.filter { it.isAvailable }
@@ -111,114 +116,98 @@ fun QafSidebarDrawerContent(
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
-        // 1. Editorial Drawer Masthead
+        // 1. Open Editorial Masthead (bare Close glyph — zero circular box!)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 24.dp, end = 20.dp, top = 18.dp, bottom = 16.dp),
+                .padding(start = 24.dp, end = 16.dp, top = 18.dp, bottom = 14.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.Top,
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     text = strings.libraryTitle,
-                    fontFamily = uiFont,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 20.sp,
-                    letterSpacing = if (strings.isEnglish) (-0.5).sp else 0.sp,
+                    fontFamily = if (strings.isEnglish) EditorialSerifFontFamily else LiteraryArabicFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 22.sp,
+                    letterSpacing = if (strings.isEnglish) (-0.3).sp else 0.sp,
                     color = palette.inkPrimary,
                 )
                 Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .qafBounceClick(pressedScale = 0.95f) {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        .qafBounceClick(pressedScale = 0.96f) {
+                            tick()
                             onOpenAuthor()
                         }
                         .padding(vertical = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
+                    Icon(
+                        imageVector = BookIcons.FeatherQuill,
+                        contentDescription = null,
+                        tint = palette.accent,
+                        modifier = Modifier.size(13.dp),
+                    )
                     Text(
                         text = strings.authorDisplay,
                         fontFamily = uiFont,
-                        fontSize = 12.sp,
-                        color = palette.inkSecondary,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 12.5.sp,
+                        color = palette.accent,
                     )
                     Icon(
                         imageVector = BookIcons.ChevronForward,
                         contentDescription = strings.aboutAuthor,
-                        tint = palette.inkMuted,
+                        tint = palette.accent.copy(alpha = 0.7f),
                         modifier = Modifier.size(12.dp),
                     )
                 }
             }
-            Box(
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(CircleShape)
-                    .background(palette.surface)
-                    .qafBounceClick(pressedScale = 0.90f, onClick = onClose),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = BookIcons.Close,
-                    contentDescription = "Close",
-                    tint = palette.inkSecondary,
-                    modifier = Modifier.size(15.dp),
-                )
-            }
+
+            QafCircleButton(
+                icon = BookIcons.Close,
+                contentDescription = "Close",
+                size = 36.dp,
+                iconSize = 18.dp,
+                onClick = {
+                    tick()
+                    onClose()
+                },
+            )
         }
 
-        // 2. Scrollable Multi-Book Content
+        HorizontalDivider(
+            modifier = Modifier.padding(horizontal = 24.dp),
+            color = palette.divider,
+            thickness = 0.65.dp,
+        )
+
+        // 2. Scrollable Shelf & Collections Index
         LazyColumn(
             modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(bottom = 20.dp),
+            contentPadding = PaddingValues(top = 16.dp, bottom = 16.dp),
         ) {
-            // Section A: Sculptural Offline Books Showcase (1 book = sleek feature card; 2+ books = horizontal mini-cover shelf!)
-            item(key = "sb_books_section") {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 4.dp, bottom = 18.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Text(
-                        text = if (strings.isEnglish) "READING NOW" else "تقرأ الآن",
-                        fontFamily = uiFont,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 10.sp,
-                        letterSpacing = if (strings.isEnglish) 0.9.sp else 0.sp,
-                        color = palette.inkMuted,
-                        modifier = Modifier.padding(horizontal = 24.dp),
-                    )
-
-                    if (recentBooks.size == 1) {
-                        val book = recentBooks.first()
-                        val bProg = progressByBook[book.id]
-                        val frac = if (bProg != null && book.totalChapters > 0) {
-                            val done = bProg.completedChapterIds.size
-                            val partial = if (bProg.chapterId in bProg.completedChapterIds) 0f else bProg.chapterProgressFraction
-                            ((done + partial) / book.totalChapters.toFloat()).coerceIn(0f, 1f)
-                        } else 0f
-
-                        SidebarActiveBookFeature(
-                            book = book,
-                            progressFraction = frac,
-                            onRead = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onSelectBook(book.id, false)
-                            },
-                            onChapters = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onSelectBook(book.id, true)
-                            },
+            if (recentBooks.isNotEmpty()) {
+                item(key = "sb_books_section") {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 20.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(
+                            text = if (strings.isEnglish) "Reading now" else "تقرأ الآن",
+                            fontFamily = if (strings.isEnglish) EditorialSerifFontFamily else UiArabicFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp,
+                            color = palette.inkSecondary,
+                            modifier = Modifier.padding(horizontal = 24.dp),
                         )
-                    } else {
-                        // Focused horizontal recent & active copperplate cover shelf (up to 6 books)
+
                         LazyRow(
                             contentPadding = PaddingValues(horizontal = 24.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
                             items(items = recentBooks, key = { "sb_mini_${it.id}" }) { book ->
                                 val bProg = progressByBook[book.id]
@@ -233,40 +222,39 @@ fun QafSidebarDrawerContent(
                                     modifier = Modifier
                                         .width(74.dp)
                                         .qafBounceClick(pressedScale = 0.94f) {
-                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            tick()
                                             onSelectBook(book.id, false)
                                         },
+                                    horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.spacedBy(6.dp),
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .then(
-                                                if (isActive) {
-                                                    Modifier
-                                                        .border(1.5.dp, palette.inkPrimary, RoundedCornerShape(9.dp))
-                                                        .padding(2.dp)
-                                                } else Modifier
-                                            ),
-                                    ) {
-                                        QafBookCoverThumbnail(
-                                            book = book,
-                                            progressFraction = frac,
-                                            compact = true,
-                                            modifier = Modifier.fillMaxWidth(),
-                                        )
-                                    }
+                                    QafBookCoverThumbnail(
+                                        book = book,
+                                        progressFraction = frac,
+                                        compact = true,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
                                     Text(
                                         text = if (strings.isEnglish) book.titleEn else book.titleAr,
                                         style = TextStyle(
                                             fontFamily = if (strings.isEnglish) uiFont else UiArabicFontFamily,
                                             fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Normal,
-                                            fontSize = 11.sp,
-                                            color = if (isActive) palette.inkPrimary else palette.inkSecondary,
+                                            fontSize = 10.5.sp,
+                                            lineHeight = 13.5.sp,
+                                            color = if (isActive) palette.accent else palette.inkSecondary,
                                             textDirection = if (strings.isEnglish) TextDirection.Ltr else TextDirection.Rtl,
+                                            textAlign = TextAlign.Center,
                                         ),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .width(18.dp)
+                                            .height(2.dp)
+                                            .clip(CircleShape)
+                                            .background(if (isActive) palette.accent else Color.Transparent),
                                     )
                                 }
                             }
@@ -275,74 +263,56 @@ fun QafSidebarDrawerContent(
                 }
             }
 
+            // Section B: Numbered Collections
             item(key = "sb_collections_header") {
-                HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = 24.dp),
-                    color = palette.divider,
-                    thickness = 0.8.dp,
-                )
                 Text(
-                    text = if (strings.isEnglish) "COLLECTIONS" else "المجموعات",
-                    fontFamily = uiFont,
+                    text = if (strings.isEnglish) "Collections" else "الأقسام",
+                    fontFamily = if (strings.isEnglish) EditorialSerifFontFamily else UiArabicFontFamily,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 10.sp,
-                    letterSpacing = if (strings.isEnglish) 0.9.sp else 0.sp,
-                    color = palette.inkMuted,
-                    modifier = Modifier
-                        .padding(horizontal = 24.dp)
-                        .padding(top = 18.dp, bottom = 8.dp),
+                    fontSize = 14.sp,
+                    color = palette.inkSecondary,
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp),
                 )
             }
 
-            // Section B: Architectural Numbered Collections (01–05) with vertical guide rails
-            items(items = categories, key = { "sb_cat_${it.id}" }) { cat ->
-                val catBooks = remember(books, cat.id) {
-                    books.filter { it.categoryId == cat.id }
-                        .sortedWith(compareByDescending<BookSummary> { it.isAvailable }.thenBy { it.sortOrder })
-                }
-                val isExpanded = expandedCategoryId == cat.id
-                val chevronRot by animateFloatAsState(
-                    targetValue = if (isExpanded) 90f else 0f,
-                    animationSpec = spring(dampingRatio = 0.78f, stiffness = 460f),
-                    label = "cat_chev",
-                )
-                val rowBg by animateColorAsState(
-                    targetValue = if (isExpanded) palette.surfaceSubtle else Color.Transparent,
-                    animationSpec = tween(180),
-                    label = "cat_bg",
-                )
+            categories.forEachIndexed { idx, category ->
+                val catBooks = books.filter { it.categoryId == category.id }
+                val isExpanded = expandedCategoryId == category.id
 
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 2.dp),
-                ) {
+                item(key = "sb_cat_${category.id}") {
+                    val chevronRotation by animateFloatAsState(
+                        targetValue = if (isExpanded) 90f else 0f,
+                        animationSpec = spring(dampingRatio = 0.78f, stiffness = 500f),
+                        label = "sb_chev_${category.id}",
+                    )
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(rowBg)
-                            .qafBounceClick(pressedScale = 0.98f) {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                expandedCategoryId = if (isExpanded) -1 else cat.id
+                            .qafBounceClick(pressedScale = 0.99f) {
+                                tick()
+                                expandedCategoryId = if (isExpanded) -1 else category.id
                             }
-                            .padding(horizontal = 10.dp, vertical = 12.dp),
+                            .padding(horizontal = 24.dp, vertical = 11.dp),
                         verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Text(
-                            text = "\u20660${cat.sortOrder}\u2069",
+                            text = "%02d".format(idx + 1),
                             fontFamily = uiFont,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 11.sp,
-                            color = if (isExpanded) palette.inkPrimary else palette.inkMuted,
-                            modifier = Modifier.width(24.dp),
+                            color = if (isExpanded) palette.accent else palette.audioAccent.copy(alpha = 0.85f),
+                            modifier = Modifier.width(20.dp),
                         )
                         Text(
-                            text = if (strings.isEnglish) cat.titleEn else cat.titleAr,
-                            fontFamily = uiFont,
-                            fontWeight = if (isExpanded) FontWeight.SemiBold else FontWeight.Medium,
-                            fontSize = 13.5.sp,
-                            color = palette.inkPrimary,
+                            text = if (strings.isEnglish) category.titleEn else category.titleAr,
+                            style = TextStyle(
+                                fontFamily = if (strings.isEnglish) uiFont else UiArabicFontFamily,
+                                fontWeight = if (isExpanded) FontWeight.SemiBold else FontWeight.Medium,
+                                fontSize = 14.sp,
+                                color = if (isExpanded) palette.accent else palette.inkPrimary,
+                                textDirection = if (strings.isEnglish) TextDirection.Ltr else TextDirection.Rtl,
+                            ),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
@@ -350,38 +320,36 @@ fun QafSidebarDrawerContent(
                         Text(
                             text = "${catBooks.size}",
                             fontFamily = uiFont,
-                            fontSize = 11.sp,
+                            fontSize = 11.5.sp,
                             color = palette.inkMuted,
                         )
-                        Spacer(Modifier.width(8.dp))
                         Icon(
                             imageVector = BookIcons.ChevronForward,
                             contentDescription = null,
-                            tint = if (isExpanded) palette.inkPrimary else palette.inkMuted,
+                            tint = if (isExpanded) palette.accent else palette.inkMuted,
                             modifier = Modifier
                                 .size(13.dp)
-                                .graphicsLayer { rotationZ = chevronRot },
+                                .graphicsLayer { rotationZ = chevronRotation },
                         )
                     }
 
                     AnimatedVisibility(
                         visible = isExpanded,
-                        enter = expandVertically(spring(dampingRatio = 0.82f, stiffness = 420f)) + fadeIn(tween(160)),
-                        exit = shrinkVertically(spring(stiffness = Spring.StiffnessMediumLow)) + fadeOut(tween(120)),
+                        enter = expandVertically(spring(dampingRatio = 0.84f, stiffness = Spring.StiffnessMedium)) + fadeIn(tween(150)),
+                        exit = shrinkVertically(tween(150)) + fadeOut(tween(110)),
                     ) {
-                        // Indented book list with crisp architectural vertical guide line (ZERO zig-zag!)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(IntrinsicSize.Min)
-                                .padding(start = 20.dp, end = 6.dp, top = 4.dp, bottom = 10.dp),
+                                .padding(start = 33.dp, end = 20.dp, bottom = 10.dp),
                         ) {
                             Box(
                                 modifier = Modifier
                                     .width(1.5.dp)
                                     .fillMaxHeight()
                                     .clip(CircleShape)
-                                    .background(palette.cardBorder),
+                                    .background(palette.accent.copy(alpha = 0.35f)),
                             )
                             Spacer(Modifier.width(14.dp))
                             Column(
@@ -394,12 +362,12 @@ fun QafSidebarDrawerContent(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .clip(RoundedCornerShape(10.dp))
-                                            .background(if (isCurrentBook) palette.surface else Color.Transparent)
+                                            .background(if (isCurrentBook) palette.accentSoft else Color.Transparent)
                                             .qafBounceClick(
                                                 enabled = bk.isAvailable,
                                                 pressedScale = 0.98f,
                                                 onClick = {
-                                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                    tick()
                                                     onSelectBook(bk.id, false)
                                                 },
                                             )
@@ -417,9 +385,13 @@ fun QafSidebarDrawerContent(
                                                 text = if (strings.isEnglish) bk.titleEn else bk.titleAr,
                                                 style = TextStyle(
                                                     fontFamily = if (strings.isEnglish) uiFont else UiArabicFontFamily,
-                                                    fontWeight = if (isCurrentBook || bk.isAvailable) FontWeight.SemiBold else FontWeight.Normal,
+                                                    fontWeight = if (isCurrentBook) FontWeight.SemiBold else FontWeight.Normal,
                                                     fontSize = 12.5.sp,
-                                                    color = if (bk.isAvailable) palette.inkPrimary else palette.inkMuted,
+                                                    color = when {
+                                                        isCurrentBook -> palette.accent
+                                                        bk.isAvailable -> palette.inkPrimary
+                                                        else -> palette.inkMuted
+                                                    },
                                                     textDirection = if (strings.isEnglish) TextDirection.Ltr else TextDirection.Rtl,
                                                     textAlign = if (strings.isEnglish) TextAlign.Start else TextAlign.Right,
                                                 ),
@@ -440,7 +412,7 @@ fun QafSidebarDrawerContent(
                                                 modifier = Modifier
                                                     .size(6.dp)
                                                     .clip(CircleShape)
-                                                    .background(palette.inkPrimary),
+                                                    .background(palette.accent),
                                             )
                                         }
                                     }
@@ -452,54 +424,55 @@ fun QafSidebarDrawerContent(
             }
         }
 
-        // 3. Balanced Edge-to-Edge Compact Action Footer (zero wasted space, no language/theme pill!)
+        // 3. Clean Open Editorial Navigation Footer (zero boxy tiles, zero circular/square icon boxes!)
         HorizontalDivider(
-            modifier = Modifier.padding(horizontal = 20.dp),
+            modifier = Modifier.padding(horizontal = 24.dp),
             color = palette.divider,
-            thickness = 0.8.dp,
+            thickness = 0.65.dp,
         )
-        Row(
+
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                .padding(vertical = 8.dp),
         ) {
-            SidebarFooterPill(
-                modifier = Modifier.weight(1f),
-                icon = if (savedCount > 0) BookIcons.BookmarkFilled else BookIcons.BookmarkOutline,
-                label = strings.saved,
-                contentDescription = strings.saved,
-                showDot = savedCount > 0,
-                filled = false,
+            SidebarNavRow(
+                icon = BookIcons.Headphones,
+                iconTint = palette.audioAccent,
+                label = if (strings.isEnglish) "Audio Archive" else "الأرشيف الصوتي",
+                trailingText = if (strings.isEnglish) "Offline & audio" else "صوتيات",
                 onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    tick()
+                    onOpenAudioArchive()
+                },
+            )
+            SidebarNavRow(
+                icon = if (savedCount > 0) BookIcons.BookmarkFilled else BookIcons.BookmarkOutline,
+                iconTint = palette.accent,
+                label = strings.saved,
+                trailingText = if (savedCount > 0) "$savedCount" else null,
+                onClick = {
+                    tick()
                     onOpenSaved()
                 },
             )
-
-            SidebarFooterPill(
-                modifier = Modifier.weight(1f),
+            SidebarNavRow(
                 icon = BookIcons.BarChart,
-                label = if (strings.isEnglish) "Insights" else "الإحصائيات",
-                contentDescription = strings.readingInsights,
-                showDot = false,
-                filled = false,
+                iconTint = palette.accent,
+                label = strings.readingInsights,
+                trailingText = null,
                 onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    tick()
                     onOpenStats()
                 },
             )
-
-            SidebarFooterPill(
-                modifier = Modifier.weight(1f),
+            SidebarNavRow(
                 icon = BookIcons.Settings,
+                iconTint = palette.inkSecondary,
                 label = strings.settings,
-                contentDescription = strings.settings,
-                showDot = false,
-                filled = true,
+                trailingText = null,
                 onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    tick()
                     onOpenSettings()
                 },
             )
@@ -507,154 +480,59 @@ fun QafSidebarDrawerContent(
     }
 }
 
+/**
+ * Pure open navigation row with a bare sculpted icon (zero highlight box or circle border).
+ */
 @Composable
-private fun SidebarFooterPill(
-    modifier: Modifier,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+private fun SidebarNavRow(
+    icon: ImageVector,
+    iconTint: Color,
     label: String,
-    contentDescription: String,
-    showDot: Boolean,
-    filled: Boolean,
+    trailingText: String?,
     onClick: () -> Unit,
 ) {
     val palette = LocalEditorialPalette.current
-    val uiFont = LocalUiFontFamily.current
-    val tint = if (filled) palette.ctaContent else palette.inkPrimary
-
-    Box(
-        modifier = modifier
-            .height(54.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(if (filled) palette.ctaContainer else palette.surface)
-            .qafBounceClick(pressedScale = 0.94f, onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 7.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Box {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = contentDescription,
-                    tint = tint,
-                    modifier = Modifier.size(18.dp),
-                )
-                if (showDot) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .size(6.dp)
-                            .clip(CircleShape)
-                            .background(palette.inkPrimary),
-                    )
-                }
-            }
-            Text(
-                text = label,
-                fontFamily = uiFont,
-                fontWeight = if (filled) FontWeight.SemiBold else FontWeight.Medium,
-                fontSize = 10.5.sp,
-                color = tint,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
-/**
- * Clean, zero-zigzag sculptural Active Book tile for the Sidebar.
- */
-@Composable
-private fun SidebarActiveBookFeature(
-    book: BookSummary,
-    progressFraction: Float,
-    onRead: () -> Unit,
-    onChapters: () -> Unit,
-) {
-    val palette = LocalEditorialPalette.current
-    val strings = LocalUiStrings.current
     val uiFont = LocalUiFontFamily.current
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(palette.surfaceSubtle)
-            .border(0.8.dp, palette.cardBorder, RoundedCornerShape(16.dp))
-            .qafBounceClick(pressedScale = 0.98f, onClick = onRead)
-            .padding(12.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+            .qafBounceClick(pressedScale = 0.985f, onClick = onClick)
+            .padding(horizontal = 24.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        QafBookCoverThumbnail(
-            book = book,
-            progressFraction = progressFraction,
-            compact = true,
-            modifier = Modifier.width(50.dp),
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = iconTint,
+            modifier = Modifier.size(19.dp),
         )
-
-        Column(
+        Text(
+            text = label,
+            fontFamily = uiFont,
+            fontWeight = FontWeight.Medium,
+            fontSize = 14.sp,
+            color = palette.inkPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            // Unified alignment matching active UI language (zero zig-zag!)
+        )
+        if (!trailingText.isNullOrBlank()) {
             Text(
-                text = if (strings.isEnglish) book.titleEn else book.titleAr,
-                style = TextStyle(
-                    fontFamily = if (strings.isEnglish) uiFont else UiArabicFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 14.sp,
-                    color = palette.inkPrimary,
-                    textDirection = if (strings.isEnglish) TextDirection.Ltr else TextDirection.Rtl,
-                ),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-
-            Text(
-                text = "${book.totalChapters} ${strings.chapters} · ${(progressFraction * 100).toInt()}%",
-                fontFamily = uiFont,
-                fontSize = 11.sp,
-                color = palette.inkMuted,
-            )
-
-            Spacer(Modifier.height(2.dp))
-
-            // Clean hairline progress bar
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(2.5.dp)
-                    .clip(CircleShape)
-                    .background(palette.surface),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(progressFraction.coerceIn(0.02f, 1f))
-                        .height(2.5.dp)
-                        .clip(CircleShape)
-                        .background(palette.inkPrimary),
-                )
-            }
-
-            Spacer(Modifier.height(4.dp))
-
-            // Compact inline Chapters text link
-            Text(
-                text = if (strings.isEnglish) "Browse chapters ›" else "تصفح الفصول ‹",
+                text = trailingText,
                 fontFamily = uiFont,
                 fontWeight = FontWeight.Medium,
-                fontSize = 11.sp,
-                color = palette.inkSecondary,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
-                    .qafBounceClick(pressedScale = 0.92f, onClick = onChapters)
-                    .padding(vertical = 2.dp),
+                fontSize = 12.sp,
+                color = palette.inkMuted,
+                maxLines = 1,
             )
         }
+        Icon(
+            imageVector = BookIcons.ChevronForward,
+            contentDescription = null,
+            tint = palette.inkMuted.copy(alpha = 0.65f),
+            modifier = Modifier.size(13.dp),
+        )
     }
 }

@@ -2113,53 +2113,55 @@ private fun ChaptersSheetContent(
                 ) { ch ->
                     val isCurrent = ch.id == currentChapterId
                     val isDone = ch.id in completedChapterIds
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (isCurrent) palette.surface else Color.Transparent)
-                            .qafBounceClick(pressedScale = 0.985f, onClick = { onSelectChapter(ch.id) })
-                            .padding(horizontal = 10.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = "${ch.sortOrder}",
-                            fontFamily = uiFont,
-                            fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal,
-                            fontSize = 11.5.sp,
-                            color = if (isCurrent) palette.inkPrimary else palette.inkMuted,
-                            modifier = Modifier.width(28.dp),
-                        )
-                        Text(
-                            text = ch.title,
-                            style = TextStyle(
-                                fontFamily = UiArabicFontFamily,
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (isCurrent) palette.surface else Color.Transparent)
+                                .qafBounceClick(pressedScale = 0.985f, onClick = { onSelectChapter(ch.id) })
+                                .padding(horizontal = 10.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = "${ch.sortOrder}",
+                                fontFamily = uiFont,
                                 fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal,
-                                fontSize = 14.sp,
-                                color = palette.inkPrimary,
-                                textDirection = TextDirection.Rtl,
-                                textAlign = TextAlign.Right,
-                            ),
-                            modifier = Modifier.weight(1f),
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Spacer(Modifier.width(10.dp))
-                        if (isDone && !isCurrent) {
-                            Icon(
-                                BookIcons.Check,
-                                contentDescription = null,
-                                tint = palette.inkMuted,
-                                modifier = Modifier.size(14.dp),
+                                fontSize = 11.5.sp,
+                                color = if (isCurrent) palette.inkPrimary else palette.inkMuted,
+                                modifier = Modifier.width(28.dp),
                             )
-                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = ch.title,
+                                style = TextStyle(
+                                    fontFamily = UiArabicFontFamily,
+                                    fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal,
+                                    fontSize = 14.sp,
+                                    color = palette.inkPrimary,
+                                    textDirection = TextDirection.Rtl,
+                                    textAlign = TextAlign.Start,
+                                ),
+                                modifier = Modifier.weight(1f),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            if (isDone && !isCurrent) {
+                                Icon(
+                                    BookIcons.Check,
+                                    contentDescription = null,
+                                    tint = palette.inkMuted,
+                                    modifier = Modifier.size(14.dp),
+                                )
+                                Spacer(Modifier.width(6.dp))
+                            }
+                            Text(
+                                text = strings.durationLabel(ch.readingMinutes),
+                                fontFamily = uiFont,
+                                fontSize = 11.sp,
+                                color = palette.inkMuted,
+                            )
                         }
-                        Text(
-                            text = strings.durationLabel(ch.readingMinutes),
-                            fontFamily = uiFont,
-                            fontSize = 11.sp,
-                            color = palette.inkMuted,
-                        )
                     }
                 }
             }
